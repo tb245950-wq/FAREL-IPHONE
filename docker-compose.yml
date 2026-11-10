@@ -50,7 +50,7 @@ services:
       ML_SERVICE_URL: http://ml-service:8000
       ASSESSMENT_ENABLED: ${ASSESSMENT_ENABLED:-false}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8083:8080"
     depends_on:
       postgres:
         condition: service_healthy
