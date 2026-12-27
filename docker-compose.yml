@@ -31,7 +31,7 @@ services:
       - "127.0.0.1:3001:3001"
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
     networks:
       - frontend
       - backend
@@ -46,18 +46,34 @@ services:
       APP_ENV: ${APP_ENV:-development}
       PORT: "8080"
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
-      REDIS_URL: redis://redis:6379/0
-      ML_SERVICE_URL: http://ml-service:8000
-      ASSESSMENT_ENABLED: ${ASSESSMENT_ENABLED:-false}
     ports:
-      - "127.0.0.1:8083:8080"
+      - "127.0.0.1:${API_PORT:-8083}:8080"
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - frontend
+      - backend
+
+  migrate:
+    profiles: ["tools"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    image: vulnsight-api:local
+    command: ["./vulnsight-migrate"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
       - backend
 
   ml-service:
@@ -82,15 +98,6 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV: ${APP_ENV:-development}
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
-      REDIS_URL: redis://redis:6379/0
-      ML_SERVICE_URL: http://ml-service:8000
-      ASSESSMENT_ENABLED: ${ASSESSMENT_ENABLED:-false}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     networks:
       - backend
 
