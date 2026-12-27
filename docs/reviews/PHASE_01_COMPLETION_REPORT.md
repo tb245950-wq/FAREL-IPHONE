@@ -1,5 +1,7 @@
 # Phase 01 completion report
 
+> Historical Phase 01 snapshot. The [Phase 01.1 completion report](PHASE_01_1_COMPLETION_REPORT.md) records later reconciliation, resolved npm advisories, full isolated Compose runtime tests, and the final Phase 01 verdict.
+
 ## 1. Executive summary and status
 
 **READY_FOR_REVIEW**, not COMPLETE. Phase 01 establishes the Go API, PostgreSQL readiness, versioned migration command, truthful Next.js landing foundations and OpenAPI starter contract. PostgreSQL 17.12 connectivity and isolated runtime behavior were verified; the exact Compose Alpine image and full Compose startup were not. No Phase 02 domain schema or business workflow was implemented.
@@ -26,7 +28,9 @@ No hardcoded secret was added. API errors and request logs do not include DSN, b
 
 ## 6. Unresolved decisions
 
-The owner has not selected the controlling Requirements Master or approved proposed domain ADRs. `develop` was created locally from `main` as a proposed integration branch; this feature checkout was created separately from the same base because `.git/refs/heads/feature` in the original repository is root-owned. The reviewed Phase 00 commit `e9a1ca9` has not been integrated into `develop` or this feature branch; that controlled Git operation awaits explicit approval. No branch was pushed or merged.
+The owner has not selected the controlling Requirements Master or approved proposed domain ADRs. `develop` was created locally from `main` as a proposed integration branch; this feature checkout was created separately from the same base because `.git/refs/heads/feature` in the original repository is root-owned. At the end of Phase 01, the reviewed Phase 00 commit `e9a1ca9` had not yet been integrated. No branch was pushed or merged.
+
+**Phase 01.1 reconciliation:** after verifying it contained only five Phase 00 documentation files, `e9a1ca9` was fetched from the original repository and cherry-picked into this isolated feature branch as `3dbd15d`, without conflict. It remains absent from local `develop` and has not been pushed or merged remotely. The original AI/ML worktree was not changed.
 
 ## 7. AI/ML dependency
 

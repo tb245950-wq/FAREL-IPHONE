@@ -1,6 +1,6 @@
 # VulnSight engineering roadmap
 
-**Phase 00: READY_FOR_REVIEW. Phase 01 onward: NOT_STARTED and subject to the user approval gate.** This plan follows the requested phase order and [audit](audit/REPOSITORY_AUDIT.md). Master FR priorities are recorded in [traceability](audit/REQUIREMENT_TRACEABILITY.md); roadmap order does not change them.
+**Phase 00: READY_FOR_REVIEW. Phase 01 and 01.1: COMPLETE for the foundation scope, with an environment-specific Docker build network limit documented. Phase 02 onward: NOT_STARTED.** This plan follows the requested phase order and [audit](audit/REPOSITORY_AUDIT.md). Master FR priorities are recorded in [traceability](audit/REQUIREMENT_TRACEABILITY.md); roadmap order does not change them.
 
 | Phase | Proposed deliverable and verification gate | Dependency |
 |---|---|---|
@@ -19,6 +19,6 @@
 
 ## Immediate approval gate
 
-Review this Phase 00 package and confirm the controlling Requirements Master, draft SRS status, unresolved ADR owners, and intended engineering branch. Then explicitly authorize Phase 01 scope. Work requiring unresolved business rules remains blocked even after a general phase approval. AI/ML data generation, training, evaluation and artifact creation remain with that team; engineering may implement only the approved integration boundary.
+Phase 00 documentation was integrated on the isolated feature branch by cherry-picking `e9a1ca9`; the controlling Requirements Master, draft SRS status, and domain ADRs still need owner decisions. Phase 01.1 verified the foundation only. Phase 02 requires explicit approval and resolution of schema-dependent decisions. AI/ML data generation, training, evaluation and artifact creation remain with that team; engineering may implement only the approved integration boundary.
 
 No push, merge, GitHub Issue, public deployment, destructive database action or application-source change is part of Phase 00.

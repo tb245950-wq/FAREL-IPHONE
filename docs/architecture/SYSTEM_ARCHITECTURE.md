@@ -1,6 +1,6 @@
 # VulnSight system architecture — Phase 01
 
-**Status:** foundation implemented for review. No finding workflow or security control is claimed as complete. The controlling Requirements Master and business decisions remain pending owner confirmation. Phase 00 audit is in commit `e9a1ca9`; its integration into the engineering line is deliberately deferred.
+**Status:** foundation implemented for review. No finding workflow or security control is claimed as complete. The controlling Requirements Master and business decisions remain pending owner confirmation. Phase 00 audit commit `e9a1ca9` was cherry-picked into this feature branch as `3dbd15d`; the original documentation branch remains separate.
 
 ## Runtime boundary
 
