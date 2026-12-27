@@ -1,6 +1,6 @@
 # VulnSight engineering roadmap
 
-**Phase 00: READY_FOR_REVIEW. Phase 01 and 01.1: COMPLETE for the foundation scope, with an environment-specific Docker build network limit documented. Phase 02 onward: NOT_STARTED.** This plan follows the requested phase order and [audit](audit/REPOSITORY_AUDIT.md). Master FR priorities are recorded in [traceability](audit/REQUIREMENT_TRACEABILITY.md); roadmap order does not change them.
+**Phase 00: READY_FOR_REVIEW. Phase 01 and 01.1: COMPLETE for foundation scope. Phase 02A/02B: COMPLETE for database scope. Phase 03 onward: NOT_STARTED.** This plan follows the requested phase order and [audit](audit/REPOSITORY_AUDIT.md). The controlling master is the November 26, 2026 XLSX; FR priorities and `PLANNED` status remain unchanged.
 
 | Phase | Proposed deliverable and verification gate | Dependency |
 |---|---|---|
@@ -19,6 +19,6 @@
 
 ## Immediate approval gate
 
-Phase 00 documentation was integrated on the isolated feature branch by cherry-picking `e9a1ca9`; the controlling Requirements Master, draft SRS status, and domain ADRs still need owner decisions. Phase 01.1 verified the foundation only. Phase 02 requires explicit approval and resolution of schema-dependent decisions. AI/ML data generation, training, evaluation and artifact creation remain with that team; engineering may implement only the approved integration boundary.
+Phase 00 documentation was integrated on the isolated feature branch by cherry-picking `e9a1ca9`. The owner selected the later XLSX and authorized Phase 02A/02B. The 31-table schema, Goose versions 2–5 and isolated PostgreSQL 17.12 verification are documented in the [Phase 02 completion report](reviews/PHASE_02_COMPLETION_REPORT.md). Phase 03 requires a separate instruction, active membership/role/object authorization, and least-privilege DB role design. AI/ML data generation, training, evaluation and artifact creation remain with that team.
 
-No push, merge, GitHub Issue, public deployment, destructive database action or application-source change is part of Phase 00.
+No push, merge, GitHub Issue, public deployment or destructive action against existing data was performed in Phase 02.
