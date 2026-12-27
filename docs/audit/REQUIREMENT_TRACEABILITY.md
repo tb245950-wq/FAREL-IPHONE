@@ -1,0 +1,22 @@
+# Phase 00 requirement traceability
+
+**Status: REQUIRES_REVISION for authoritative alignment.** Source discovery is complete, but approval and implementation verification are not. Source: [later XLSX master](https://docs.google.com/spreadsheets/d/1pYF9rwT7G2uxjzez5TAR1n542U-ursnB/edit), modified 2026-11-26; [draft SRS](https://drive.google.com/file/d/11tt6OYojUOj5iCaBv9zludSrrK_uS96R/view), version 1.0. A [native Sheet copy](https://docs.google.com/spreadsheets/d/1374ukYM04XQo5HxvMWy4kya9H6wSF2NjTTV5c2oilKY/edit) is older; controlling version has not been confirmed. The source document's internal project identity is VulnSight/CYB-09 despite its `DragonAltar` filename.
+
+The XLSX contains PROB-01–04, STK-01–04, NEED-01–10, FR-001–066, DES-01–11 and TC-001–066. All 66 FR rows and 11 design rows say `PLANNED`; all 66 TC rows say `NOT TESTED`. A master row is a requirement record, not proof of owner approval, implemented code, or passed acceptance. The SRS is explicitly **Draft**. The local review documents' `TRACEABILITY_PENDING` claims are outdated as source-discovery claims but their unapproved design status remains valid.
+
+| Need / FR group | Master design / test link | Local design evidence | Application evidence at audit | Status |
+|---|---|---|---|---|
+| NEED-05: FR-001–007 account/auth | DES-01 / TC-001–007 | Proposed identity/session tables and authorization matrix | No auth route | PLANNED; NOT TESTED |
+| NEED-06: FR-008–013, FR-064 organization/RBAC/isolation | DES-02 / matching TC IDs | Proposed tenant FKs and RLS design | No enforcement | PLANNED; NOT TESTED |
+| NEED-07: FR-014–018 dashboard | DES-03 / TC-014–018 | Proposed reporting concepts | Portal starter page | PLANNED; NOT TESTED |
+| NEED-09: FR-019–026, FR-065–066 target/assessment/sandbox | DES-04, DES-11 / matching TC IDs | Proposed workflow and assessment policy | No route or active job | PLANNED; NOT TESTED |
+| NEED-01: FR-027–035 finding | DES-05 / TC-027–035 | Proposed normalization, ERD and SQL | No importer/finding API | PLANNED; NOT TESTED |
+| NEED-02: FR-036–039 risk | DES-06 / TC-036–039 | Proposed risk tables and factors | No risk calculation | PLANNED; NOT TESTED |
+| NEED-03: FR-040–048 priority/ML/analyst | DES-07 / TC-040–048 | Proposed inference contract and separate decision table | Modified ML prototype only; no Go integration or analyst path | PLANNED; NOT TESTED |
+| NEED-04: FR-049–058 remediation/reassessment/verification | DES-08 / TC-049–058 | Proposed state machine and SQL relationships | No business route | PLANNED; NOT TESTED |
+| NEED-08: FR-059–061 reporting | DES-09 / TC-059–061 | Proposed report design | No report/export | PLANNED; NOT TESTED |
+| NEED-10: FR-062–063 audit | DES-10 / TC-062–063 | Proposed audit table/policy | No audit writer/view | PLANNED; NOT TESTED |
+
+The SRS workflow matches the master's broad sequence: assessment, finding, risk/context, P1–P4 recommendation, analyst validation, remediation, reassessment and verified closure or reopening. Differences requiring review: the master marks FR-065–066 sandbox as MUST while the SRS limits work to authorized test environments; the exact assessment execution mode is unspecified. The master records `FR-044` confidence only **if supported** by a model; none may be fabricated. `FR-061` export is COULD, so report export format is not fixed by this audit. The master does not provide measurable recovery, performance or security nonfunctional acceptance thresholds.
+
+**Traceability work for owner review:** confirm controlling master copy and revision, identify approvers, compare every proposed ADR/design against FR wording, define measurable acceptance and test cases, then record implementation and executed TC evidence. Until then, do not reclassify a master row as VERIFIED or ACCEPTED.

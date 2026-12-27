@@ -1,0 +1,19 @@
+# Phase 00 technical risk register
+
+**Status: OPEN.** Rankings are engineering triage, not measured incident likelihood. Evidence is static unless explicitly stated. Owners below are proposed functional owners, not assigned people.
+
+| ID / level | Risk and evidence | Consequence | Proposed treatment / verification | Owner |
+|---|---|---|---|---|
+| R01 Critical | No backend auth, membership or object/tenant checks; FR-013/064 are planned. | Cross-organization data exposure or unauthorized decisions once business routes exist. | Deny by default; backend membership and object checks, tenant-scoped queries, negative integration tests before business API use. | Engineering + Security |
+| R02 High | No versioned migrations or PG17 validation; 29-table SQL is proposal, earlier isolated checks used PG18.7. | Schema drift and invalid relationships; rollback uncertainty. | Review schema/ADRs, add migrations, PG17 disposable constraint tests and recovery rehearsal. | Database engineering |
+| R03 High | Current `/predict` returns `predicted_severity` containing a P1–P4 priority, unlike FR-040–048 and proposed contract. | Wrong display/storage semantics and invalid ML integration. | Joint contract/version review; mock contract tests; separate priority recommendation and analyst decision records. | Engineering + AI/ML |
+| R04 High | ML model is loaded via joblib after digest check; Compose does not pass digest; artifact provenance and model readiness unverified. | Inference unavailable, or unsafe artifact handling if operational controls are bypassed. | Keep service unavailable on missing pin, verify trusted artifact release, test fallback; no untrusted deserialization. | AI/ML + Security |
+| R05 High | Assessment authorization/sandbox controls exist only as proposals; FR-065–066 are planned. | Out-of-scope scanning or network access. | Keep active assessment disabled; agree target authorization, network isolation and limits before execution. | Security + Engineering |
+| R06 High | Work is on ML branch with modified ML source and an untracked documentation tree. | Accidental overwrite or mixed ownership changes. | Preserve worktree; agree engineering branch/base and review any carryover before Phase 01. | Project owner + Engineering |
+| R07 Medium | Compose declares DB/Redis dependencies, but API and worker use neither. No API readiness endpoint. | False service readiness and nonfunctional workflow. | Add connection checks and clear startup/readiness behavior in Phase 01; prove with isolated runtime checks. | Engineering + DevOps |
+| R08 Medium | `make clean` executes `docker compose down -v`; persisted PostgreSQL and Redis volumes exist. | Loss of local data if run on an existing environment. | Exclude this command from existing-environment procedures; document disposable-only use and test backup/restore separately. | DevOps |
+| R09 Medium | Two connected master copies and a draft SRS; local reviews predate their discovery. | Incorrect requirement status or design built against stale wording. | Owner selects controlling revision and approves decisions; reconcile local traceability. | Project owner |
+| R10 Medium | CSV commit is called synthetic, but source/provenance, license, quality and training fitness remain unverified in local reviews. | Unsound model evidence or data-use problem. | AI/ML and data owner audit provenance; treat existing files as read-only and not validated training data. | AI/ML + Data owner |
+| R11 Medium | No complete API, frontend or E2E tests; existing ML tests are untracked and were not run. | Core workflow and security claims cannot be substantiated. | Add focused tests with each authorized implementation phase; report actual execution. | Engineering + QA |
+
+No secrets were read. The ignored `.env` was not opened; the tracked `.env.example` contains illustrative placeholders. No vulnerability scan, dependency audit, data mutation or model evaluation was run in Phase 00.
