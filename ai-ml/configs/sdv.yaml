@@ -1,0 +1,20 @@
+status: PROPOSED
+execution_enabled: false
+primary_candidate: HMASynthesizer
+single_table_baseline: GaussianCopulaSynthesizer
+additional_candidate: CTGANSynthesizer
+constraint_baseline: required
+fit_split: train_only
+package_version: null
+representative_data_verified: false
+relationships:
+  - parent_table: organizations
+    parent_key: org_id
+    child_table: asset_inventory
+    child_key: org_id
+  - parent_table: asset_inventory
+    parent_key: asset_id
+    child_table: vuln_summary
+    child_key: asset_id
+vulnerability_org_id: derive_from_parent_asset
+approval_reference: null

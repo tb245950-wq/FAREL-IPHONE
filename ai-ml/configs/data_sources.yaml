@@ -1,0 +1,16 @@
+status: PROPOSED
+execution_enabled: false
+sources:
+  assets:
+    path: ../../ML-Service/asset_inventory.csv
+    classification: restricted_pending_review
+    license: null
+    provenance_verified: false
+  vulnerabilities:
+    path: ../../ML-Service/vuln_summary.csv
+    classification: restricted_pending_review
+    license: null
+    provenance_verified: false
+source_paths_relative_to: ai-ml/configs
+independent_evaluation_source: null
+approval_reference: null

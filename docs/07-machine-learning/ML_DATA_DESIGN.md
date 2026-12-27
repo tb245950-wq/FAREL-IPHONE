@@ -1,0 +1,17 @@
+# ML data design and labeling
+
+**Tujuan:** rancangan decision support P1–P4 yang dapat ditelusuri. **Scope:** dataset, labeling, evaluation, inference; **Status:** PROPOSED. **Sumber:** overview, ML source saat ini, discovery; **Requirement:** TRACEABILITY_PENDING; NEED-03 provisional. **Asumsi:** analyst tetap penentu final. **Open decisions:** ADR-P11, P14 dan dataset provenance. **Acceptance:** sumber data dan label disetujui, leakage controls dan evaluasi independent tervalidasi sebelum model digunakan; belum dipenuhi.
+
+## Dataset dan fitur
+
+Satu sample merepresentasikan finding + snapshot konteks pada waktu keputusan; identifier pseudonymous dan timestamp untuk split, bukan otomatis fitur. Minimum metadata: dataset_version, sample_id, finding_group_id, target_group_id, observed_at, feature_schema_version, label, label_source, reviewer dan label_version. Candidate features: CVSS score 0–10 dan vector/versi, severity categorical, exploitability (sumber dan timestamp), exposure boolean/unknown, asset criticality kategori agreed, CWE categorical, threat context dan KEV boolean/unknown. Tiap fitur perlu sumber, freshness, allowed values, missingness dan transformasi yang ditetapkan. Nilai tidak diketahui tetap null/unknown, tidak otomatis 0; preprocessing dan imputation di-fit pada training saja, kemudian disimpan dalam pipeline model.
+
+Training data dan operational data memiliki lineage dan izin berbeda; sandbox bukan ground truth otomatis. Jangan gunakan outcome masa depan seperti waktu remediation, keberhasilan remediation, deadline compliance atau eksploitasi setelah saat keputusan sebagai input karena leakage. Dua CSV repository mencantumkan beberapa kolom outcome; provenance dan ketepatan waktunya belum dievaluasi. Pisahkan train/validation/test menurut waktu dan group target/finding untuk menghindari observasi duplikat lintas set; detail split disetujui berdasarkan ukuran data, distribusi kelas dan keterwakilan organisasi. Test set tidak dipakai tuning. Simpan manifest sumber, hash, izin, preprocessing, split, label dan model versions, bukan salinan tidak terkendali.
+
+Ground truth P1–P4 memerlukan rubrik domain sebelum labelling, contoh tepi dan review oleh minimal reviewer ahli sesuai resource yang disepakati; konflik dan adjudication dicatat. Analyst decision adalah feedback, bukan label benar otomatis; sampling, drift dan bias dapat terjadi. Hanya feedback yang telah ditinjau dan diizinkan masuk dataset versi baru. Label rule-v0 adalah hipotesis eksperimen, bukan ground truth; aturan, abstain dan review independen dirinci dalam LABELING_STRATEGY.
+
+## Evaluasi dan operasi
+
+Bandingkan Decision Tree, Random Forest, XGBoost (jika disetujui sebagai dependency) dan baseline sederhana menggunakan precision, recall, F1 per kelas, confusion matrix, P1 recall, imbalance dan accuracy sebagai tambahan. Laporkan dukungan kelas, uncertainty, temporal/generalization dan risiko false negative P1; kriteria penerimaan dan kalibrasi harus disepakati sebelum evaluasi. Confidence adalah estimasi model, bukan probabilitas risiko terkalibrasi kecuali terbukti. Tidak memilih model final tanpa bukti. Monitor distribusi dan performa jika label tervalidasi tersedia, tanpa retraining otomatis.
+
+**Security/business:** fitur yang sensitif diminimalkan; jangan mengirim secret, simpan model artifact tepercaya dan model version. ML down atau invalid mengizinkan prioritas manual; prediction immutable dan keputusan analyst append-only, alasan wajib untuk override/manual. Model tidak menulis data operasional langsung.

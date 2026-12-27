@@ -1,0 +1,12 @@
+status: PROPOSED
+execution_enabled: false
+seed: null
+dataset_version: null
+scale_factor: null
+allowed_scale_factors: [1, 5, 10, 25, 50]
+target_vulnerability_count: null
+outputs: [csv, parquet]
+identifiers: synthetic_namespaced
+reference_split_before_fit: true
+exact_row_count_guaranteed: false
+approval_reference: null

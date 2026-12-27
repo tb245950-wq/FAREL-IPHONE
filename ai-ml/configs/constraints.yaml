@@ -1,0 +1,13 @@
+status: PROPOSED
+execution_enabled: false
+cvss_score_min: 0
+cvss_score_max: 10
+epss_min: 0
+epss_max: 1
+cvss_vector_score_policy: preserve_verified_pair
+severity_band_version_unverified: warn
+sla_order: critical_lte_high_lte_medium
+tenant_fk_integrity: required
+synthetic_identifiers_required: true
+unknown_sentinel_policy: pending_owner_review
+thresholds_approved: false

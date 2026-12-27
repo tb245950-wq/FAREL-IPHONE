@@ -1,0 +1,13 @@
+# Repository discovery
+
+**Tujuan:** audit dasar untuk desain. **Scope:** repository dan overview dalam percakapan. **Status:** PROPOSED; observasi statis, bukan pengujian runtime. **Sumber:** overview CYB-09 dalam percakapan, `README.md`, `README-08.md`, source dan Compose. **Requirement:** TRACEABILITY_PENDING; register resmi belum tersedia.
+
+- Branch `machine-learning/traning`; working tree sudah memiliki perubahan pada Dockerfile dan main ML serta file README-08, tests, train-model yang belum terlacak. Jangan hilangkan atau anggap sebagai baseline yang telah disetujui.
+- `README.md` hanya judul; `README-08.md` panduan review baseline, contoh REQ-01–03 secara eksplisit bukan requirement resmi. Project Overview resmi sebagai berkas dan Requirements & Traceability Master tidak ditemukan di workspace; teks overview diberikan di percakapan, otoritasnya perlu dikonfirmasi.
+- API `apps/api/cmd/server/main.go` menggunakan `net/http`, hanya `GET /health`; `apps/api/go.mod` tidak menyatakan Gin/GORM. Tidak ditemukan model, migrasi, endpoint bisnis, auth, RBAC, tenant isolation atau integration scanner. Hal ini berbeda dengan stack target, bukan bukti stack tersebut sudah diterapkan.
+- Worker `apps/worker/cmd/worker/main.go` menunggu signal; tidak memproses queue. Website dan portal masih template Next.js. Docker Compose mendefinisikan PostgreSQL, Redis, API, worker, portal, website dan ML; ini konfigurasi, bukan bukti integrasi berjalan. Nginx tidak ada dalam Compose.
+- ML `apps/ml-service/app/main.py` menyediakan health, readiness dan predict dengan model artifact terpin; contract sekarang memakai `predicted_severity` dan label P1–P4 digabung dengan severity, belum mencakup model version, request ID atau analyst decision. Compose tidak meneruskan `MODEL_SHA256` ke service ML. Test tersedia tetapi tidak dijalankan pada audit ini.
+- `train-model/train_model.py` menggunakan enam contoh sintetis dan Random Forest; provenance, validasi label, pemisahan dataset dan evaluasi tidak ditunjukkan. Dua CSV di `ML-Service/` memiliki header data aset/kerentanan, bukan bukti dataset berlabel P1–P4 yang layak. Isi sensitif tidak direproduksi.
+- Belum ada database relationship yang terimplementasi dalam kode yang ditinjau. Scope authorization, lifecycle, metode risiko, integrasi tools dan requirement terperinci belum dapat diverifikasi.
+
+**Aturan dan keamanan:** baca-only; `.env` dan credential tidak dibaca. **Asumsi:** desain tidak mengubah baseline. **Keputusan terbuka:** sumber resmi requirement dan acceptance criteria. **Penerimaan:** owner memvalidasi sumber dan hasil audit sebelum implementasi; belum ada verifikasi runtime.

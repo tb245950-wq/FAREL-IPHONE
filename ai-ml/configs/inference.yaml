@@ -1,0 +1,11 @@
+status: PROPOSED
+execution_enabled: false
+frontend_calls_ml_directly: false
+orchestrator: go_core_api
+model_version: null
+feature_schema_version: null
+manual_fallback_required: true
+prediction_immutable: true
+analyst_override_reason_required: true
+automatic_finding_closure: false
+approval_reference: null

@@ -1,0 +1,9 @@
+status: PROPOSED
+execution_enabled: false
+trusted_artifact_required: true
+checksum_alone_proves_provenance: false
+tenant_isolation_required: true
+least_privilege_required: true
+secrets_in_config: false
+retention_approved: false
+approval_reference: null

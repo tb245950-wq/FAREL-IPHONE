@@ -1,0 +1,24 @@
+status: PROPOSED
+execution_enabled: false
+feature_schema_version: null
+prediction_time_definition: null
+fit_preprocessing_on: train_only
+unknown_feature_policy: block_until_review
+exclude:
+  - time_to_remediate_days
+  - remediation_success_flag
+  - sla_compliance_flag
+  - time_to_exploit_days
+  - exploitation_occurred_flag
+  - epss_score_final
+  - exploit_maturity_final
+  - cvss_temporal_score_final
+  - risk_score_composite
+  - mean_time_to_remediate_days
+  - patch_lag_days
+  - false_positive_flag
+  - supply_chain_propagation_flag
+  - zero_day_flag
+  - cisa_kev_flag
+  - compensating_control_flag
+approval_reference: null

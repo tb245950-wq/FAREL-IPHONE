@@ -1,0 +1,11 @@
+status: PROPOSED
+execution_enabled: false
+metrics: [precision, recall, f1, confusion_matrix, p1_recall, accuracy]
+per_class: true
+independent_holdout_required: true
+calibration_evaluation_required: true
+thresholds:
+  p1_recall_min: null
+  per_class_support_min: null
+thresholds_approved: false
+approval_reference: null

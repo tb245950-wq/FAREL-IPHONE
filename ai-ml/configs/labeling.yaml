@@ -1,0 +1,9 @@
+status: PROPOSED
+execution_enabled: false
+rule_version: rule-v0
+rule_status: experimental
+unknown_required_context: abstain
+label_sources: [rule_generated, expert_reviewed, independent_evaluation]
+expert_review_approved: false
+independent_evaluation_approved: false
+approval_reference: null

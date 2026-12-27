@@ -1,0 +1,28 @@
+# Semantic integrity matrix
+
+**Status:** PROPOSED / TRACEABILITY_PENDING. **Tujuan:** pemetaan enforcement setiap relasi penting dalam `PROPOSED_SCHEMA.sql`; bukan klaim implementasi. **Sumber:** discovery, previous validation, Project Overview dalam percakapan. **Asumsi:** UUID yang dibawa client tidak dipercaya dan API merupakan satu-satunya business orchestrator. **Keputusan terbuka:** ADR-P01, P03–P14. **Acceptance:** semua negative test lulus di PostgreSQL disposable dan layer aplikasi sebelum approval.
+
+| Relasi / aturan | Constraint database usulan | Validasi aplikasi/transaksi yang tetap wajib | Uji negatif |
+|---|---|---|---|
+| Tenant → semua record tenant | FK tenant pada parent atau composite FK ke parent; setiap child punya organization_id | pilih tenant berdasarkan membership aktif, filter semua query; jangan percaya tenant dari request | tenant A mengacu parent B ditolak |
+| Membership → actor/task | composite FK membership pada assignee, author, analyst, audit actor bila ada | cek membership **aktif**, role, object-level permission dan session saat aksi; actor null hanya untuk system teridentifikasi | member tenant lain/inaktif/role salah ditolak |
+| Assessment → scope → target | `(organization_id,scope_id,target_id)` → scope dengan unique tenant/id/target | scope authorization/approval, waktu, metode, target dan policy cocok pada create **dan execute** | scope target B pada assessment target A ditolak |
+| Run → assessment → target | `(organization_id,assessment_id,target_id)` → assessment | run benar pada target dan jenis reassessment; batas waktu, coverage dan actor | run target B pada assessment A ditolak |
+| Result → run → target | `(organization_id,run_id,target_id)` → run; unique tenant/run/digest | provenance, format, parsing, waktu observasi; idempotensi saat retry | result target B pada run A ditolak |
+| Occurrence → finding dan result | dua composite FK yang berbagi organization_id, target_id; source key unique per result | identitas finding benar, fingerprint collision/ambiguity review, raw record memang berasal dari report, no automatic reopen | finding target A dan result target B ditolak |
+| Risk → finding | composite FK tenant/finding | nilai dan provenance valid, saat snapshot; hanya actor berwenang | risk lintas tenant ditolak |
+| Prediction → risk → finding | prediction menyertakan finding_id; composite FK tenant/risk/finding | validasi response, model/schema, feature snapshot dan finite probabilities; prediction immutable | prediction memakai risk finding lain ditolak |
+| Decision → prediction → finding | composite FK tenant/prediction/finding; prediction opsional | bila ada prediction harus relevan terhadap snapshot terbaru; alasan manual/override wajib; analyst permission; append-only | prediction finding B untuk decision A ditolak |
+| Task → finding, assignee | composite FK tenant/finding dan tenant/assignee | role assignment, state, member aktif; optimistic version | assignee tenant lain ditolak |
+| Verification → finding, task dan run | FK tenant/finding/target; tenant/task/finding; tenant/run/target | run harus **reassessment untuk task/finding**, terjadi setelah remediasi, coverage/evidence memadai; analyst approval; timeout/inconclusive tidak close | task beda finding / run beda target ditolak; run beda task pada target sama ditolak aplikasi |
+| Evidence/update → task | tenant scoped FK rantai update/evidence | private object access, update milik task benar, digest dan attachment scan; evidence relevan | update tenant lain atau objek tidak diotorisasi ditolak |
+| Audit/history → tenant/finding/actor | tenant FK dan composite membership/finding | append-only via privilege; system principal, request/correlation, redact secret; reject/denial audit tidak boleh menimpa data | actor luar tenant dan modifikasi histori ditolak |
+| Outbox → domain | FK tenant saja; `aggregate_id` polimorfik | tipe+aggregate tenant/target diverifikasi saat enqueue dan consume, deterministic event id; no sensitive payload | forged aggregate ditolak app; retry tidak duplikasi |
+
+**Concurrency dan integritas:** update `findings`/task memakai version compare-and-swap; transaksi pendek menyimpan keputusan/status/history/audit atau task/outbox/audit secara atomik, bila gagal rollback seluruhnya. Handler idempotent berdasarkan tenant/run/digest/source key dan event ID. Composite nullable FK `prediction_id` menggunakan MATCH SIMPLE: ketika NULL database tidak memeriksa referensi, sehingga manual decision valid; finding FK tetap wajib. Referential constraint tidak membuktikan permission, relevansi evidence, keaslian report, snapshot mutakhir, immutability, atau aturan state.
+
+**RLS:** PROPOSED defense in depth dengan non-owner role tanpa BYPASSRLS, FORCE RLS sesuai role, transaction-local tenant dari server setelah membership validation, dan policy fail closed jika context tidak ada. Pool reset dan admin/worker scope harus diuji; belum ada RLS di SQL usulan. Policy akses data sensitif dan DDL bukan substitusi autentikasi/otorisasi. **Retention:** lihat DATA_RETENTION_POLICY; **business rules:** STATE_MACHINE, ASSESSMENT_POLICY, VERIFICATION_POLICY.
+
+## Phase 3 reassessment link
+
+`remediation_task_assessment_runs` adalah junction eksplisit; composite FK memastikan task/finding/target dan run/target serta tenant konsisten. `verifications` mensyaratkan FK junction yang persis sama. Link valid secara relasional tidak membuktikan run betul-betul reassessment task tersebut, waktu benar, coverage memadai atau analyst berwenang: API wajib memverifikasi semuanya. Satu run boleh mengaitkan banyak task dan masing-masing diverifikasi mandiri. Desain ini belum diuji pada PostgreSQL 17.

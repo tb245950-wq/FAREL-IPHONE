@@ -1,0 +1,5 @@
+# Mermaid validation report
+
+**Status:** BLOCKED; **requirement:** TRACEABILITY_PENDING. **Tujuan/scope:** validasi sintaks seluruh diagram workflow, DFD, sequence, state dan ERD. **Sumber:** `docs/03-system-design`, `docs/04-data-design`. **Asumsi:** syntax tidak bisa disahkan hanya dengan pencarian teks. **Open decisions:** penyediaan renderer/tooling yang disetujui; **acceptance:** parse/render semua block dan review hubungan sesuai skema.
+
+`mmdc` tidak tersedia pada PATH; tidak ada dependency yang diinstal. Semua Mermaid syntax/render dan formal data-flow balancing **NOT TESTED**. Physical ERD diregenerasi dari proposed DDL, logical ERD diperbarui untuk junction reassessment; ini hanya pemeriksaan tekstual, bukan jaminan syntax atau cardinality semantik. Sequence dan workflow existing menjelaskan reassessment/verification pada level high-level; design junction spesifik ada di REASSESSMENT_VERIFICATION_DESIGN. Reviewer perlu memastikan diagram, state transition, requirement, ERD dan DFD konsisten setelah rendering dan memperbaiki temuan; jangan mengklaim lulus sebelum itu.

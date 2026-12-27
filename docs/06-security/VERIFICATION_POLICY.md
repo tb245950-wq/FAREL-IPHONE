@@ -1,0 +1,9 @@
+# Verification, closure and recurrence policy
+
+**Status:** PROPOSED; **requirement:** TRACEABILITY_PENDING; **sumber:** overview, STATE_MACHINE, assessment policy. **Tujuan/scope:** melindungi keputusan closure; **asumsi:** reviewer Security Analyst berwenang; **open decisions:** pemisahan tugas, bukti minimum dan batas coverage. **Acceptance:** negative tests berikut lulus; tidak ada approval yang diklaim.
+
+1. Remediation ditandai siap hanya bila task relevan selesai dan evidence atau pengecualian yang disetujui tersedia. API cek task/finding/tenant dan actor.
+2. Analyst menilai run reassessment yang sukses dan relevan dengan target, finding, task dan perubahan; periksa metode, endpoint, environment, waktu, tools, keterbatasan coverage dan evidence. Hilangnya finding dari scanner **saja tidak cukup** untuk pass. Tidak ada tes relevan, hasil parsial/timeout, scope berubah atau bukti tidak memadai → `inconclusive`, tetap pending, tidak close.
+3. Temuan masih dapat dibuktikan → `failed` dan `reopened` dengan rationale, lanjutkan task atau task baru. `passed` memerlukan evidence memadai dan keputusan analyst, lalu status verified; close sebagai tindakan terpisah setelah verifikasi masih berlaku. ML tidak dapat verify/close.
+4. Jika temuan sama terdeteksi setelah close, catat occurrence baru pada run dan identitas yang dapat diandalkan; tandai review. Analyst mengonfirmasi recurrence sebelum transisi closed→reopened dan menyimpan alasan. Identitas ambigu tetap terpisah/review, jangan otomatis merge.
+5. Append verification, status history dan audit dalam satu transaction; optimistic lock mencegah close dan recurrence bersamaan. Evidence private; RBAC dan tenant check di setiap object. Uji scanner omission, partial coverage, stale verification, scope expired, timeout, cross-tenant dan conflicting state; semuanya harus mencegah close bila syarat tidak terpenuhi.

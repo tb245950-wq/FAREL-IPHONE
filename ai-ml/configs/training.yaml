@@ -1,0 +1,11 @@
+status: PROPOSED
+execution_enabled: false
+seed: null
+split_manifest: null
+candidates: [LogisticRegression, DecisionTree, RandomForest, XGBoost]
+rule_baseline_required: true
+candidate_selection: not_selected
+fit_preprocessing_on: train_only
+imbalance_handling: null
+hyperparameter_search: null
+approval_reference: null
