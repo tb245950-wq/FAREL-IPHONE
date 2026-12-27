@@ -5,7 +5,7 @@ FROM golang:1.25-alpine AS builder
 
 WORKDIR /app
 
-COPY go.mod ./
+COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
@@ -17,6 +17,13 @@ RUN CGO_ENABLED=0 GOOS=linux \
     -o /out/vulnsight-api \
     ./cmd/server
 
+RUN CGO_ENABLED=0 GOOS=linux \
+    go build \
+    -trimpath \
+    -ldflags="-s -w" \
+    -o /out/vulnsight-migrate \
+    ./cmd/migrate
+
 FROM alpine:3.22 AS runner
 
 RUN apk add --no-cache ca-certificates \
@@ -26,6 +33,7 @@ RUN apk add --no-cache ca-certificates \
 WORKDIR /app
 
 COPY --from=builder /out/vulnsight-api ./vulnsight-api
+COPY --from=builder /out/vulnsight-migrate ./vulnsight-migrate
 
 USER app
 

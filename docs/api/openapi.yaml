@@ -1,0 +1,65 @@
+openapi: 3.1.0
+info:
+  title: VulnSight API
+  version: 0.1.0
+  description: Phase 01 foundation endpoints only. No business API or authorization contract is implemented.
+servers:
+  - url: http://127.0.0.1:8083
+    description: Local Docker Compose host binding
+paths:
+  /health:
+    get:
+      summary: Process liveness
+      operationId: getHealth
+      responses:
+        '200':
+          description: API process is serving HTTP; dependencies may be unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+  /ready:
+    get:
+      summary: PostgreSQL readiness
+      operationId: getReadiness
+      responses:
+        '200':
+          description: PostgreSQL ping succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '503':
+          description: PostgreSQL is unavailable or timed out.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Success:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          const: ok
+        data:
+          type: object
+          required: [service]
+          properties:
+            service:
+              const: vulnsight-api
+    Error:
+      type: object
+      required: [status, error]
+      properties:
+        status:
+          const: error
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              const: DATABASE_UNAVAILABLE
+            message:
+              type: string

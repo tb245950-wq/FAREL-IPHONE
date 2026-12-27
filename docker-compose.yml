@@ -5,14 +5,14 @@ services:
     build:
       context: ./apps/website
       dockerfile: Dockerfile
-    image: vulnsight-website:local
+    image: vulnsight-website:${VULNSIGHT_IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: "3000"
       HOSTNAME: 0.0.0.0
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${WEBSITE_PORT:-3000}:3000"
     networks:
       - frontend
 
@@ -20,7 +20,7 @@ services:
     build:
       context: ./apps/portal
       dockerfile: Dockerfile
-    image: vulnsight-portal:local
+    image: vulnsight-portal:${VULNSIGHT_IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -28,10 +28,10 @@ services:
       HOSTNAME: 0.0.0.0
       API_INTERNAL_URL: http://api:8080
     ports:
-      - "127.0.0.1:3001:3001"
+      - "127.0.0.1:${PORTAL_PORT:-3001}:3001"
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
     networks:
       - frontend
       - backend
@@ -40,31 +40,47 @@ services:
     build:
       context: ./apps/api
       dockerfile: Dockerfile
-    image: vulnsight-api:local
+    image: vulnsight-api:${VULNSIGHT_IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
       APP_ENV: ${APP_ENV:-development}
       PORT: "8080"
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
-      REDIS_URL: redis://redis:6379/0
-      ML_SERVICE_URL: http://ml-service:8000
-      ASSESSMENT_ENABLED: ${ASSESSMENT_ENABLED:-false}
     ports:
-      - "127.0.0.1:8083:8080"
+      - "127.0.0.1:${API_PORT:-8083}:8080"
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - frontend
+      - backend
+
+  migrate:
+    profiles: ["tools"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    image: vulnsight-api:${VULNSIGHT_IMAGE_TAG:-local}
+    command: ["./vulnsight-migrate"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
       - backend
 
   ml-service:
     build:
       context: ./apps/ml-service
       dockerfile: Dockerfile
-    image: vulnsight-ml:local
+    image: vulnsight-ml:${VULNSIGHT_IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
       APP_ENV: ${APP_ENV:-development}
@@ -78,19 +94,10 @@ services:
     build:
       context: ./apps/worker
       dockerfile: Dockerfile
-    image: vulnsight-worker:local
+    image: vulnsight-worker:${VULNSIGHT_IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
       APP_ENV: ${APP_ENV:-development}
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
-      REDIS_URL: redis://redis:6379/0
-      ML_SERVICE_URL: http://ml-service:8000
-      ASSESSMENT_ENABLED: ${ASSESSMENT_ENABLED:-false}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     networks:
       - backend
 

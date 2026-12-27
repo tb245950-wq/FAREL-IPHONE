@@ -46,7 +46,6 @@ services:
   worker:
     environment:
       APP_ENV: development
-      ASSESSMENT_ENABLED: "false"
 
   postgres:
     ports:
