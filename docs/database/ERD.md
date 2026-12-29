@@ -1,5 +1,20 @@
 # Phase 02 database ERD
 
+**Phase 05 delta (Goose v9):** asset context history belongs to the asset and actor; CVSS/exploitability/threat evidence and analyst severity belong to the finding and actor. Risk factor snapshots can reference immutable finding evidence. Prediction and final decision remain separate.
+
+~~~mermaid
+erDiagram
+  assets ||--o{ asset_context_history : changes
+  organization_members ||--o{ asset_context_history : records
+  findings ||--o{ finding_context_evidence : supports
+  findings ||--o{ finding_analyst_severity : assessed
+  finding_context_evidence o|--o{ risk_factor_values : referenced_by
+  risk_assessments ||--o{ risk_factor_values : snapshots
+  risk_assessments ||--o{ ml_predictions : informs
+  ml_predictions o|--o{ priority_decisions : reviewed_by
+  findings ||--o{ priority_decisions : receives
+~~~
+
 **Phase 04 delta (Goose v8):** `target_scopes` records creator, approver/revoker, owner/representative evidence, activity and state; `finding_occurrences` stores original source metadata; `finding_annotations` is append-only and belongs to one tenant finding and one member actor. The old diagram below is a Phase 02 snapshot.
 
 ~~~mermaid

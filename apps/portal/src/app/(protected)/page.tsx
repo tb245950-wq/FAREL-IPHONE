@@ -1,3 +1,5 @@
+import RiskWorkbench from "./risk-workbench";
+
 export default function Home() {
-  return null;
+  return <RiskWorkbench />;
 }

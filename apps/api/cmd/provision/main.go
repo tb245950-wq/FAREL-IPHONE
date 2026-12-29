@@ -130,6 +130,18 @@ func main() {
 				"GRANT UPDATE(last_seen_at,version) ON findings TO vulnsight_app",
 			)
 		}
+		var hasPhase05 bool
+		if tx.QueryRow("SELECT to_regclass('public.finding_context_evidence') IS NOT NULL").Scan(&hasPhase05) != nil {
+			log.Fatal("Phase 05 schema inspection failed")
+		}
+		if hasPhase05 {
+			grants = append(grants,
+				"GRANT SELECT ON asset_context_history,finding_context_evidence,finding_analyst_severity,risk_assessments,risk_factor_values,priority_decisions,ml_models,ml_predictions TO vulnsight_app",
+				"GRANT INSERT ON asset_context_history,finding_context_evidence,finding_analyst_severity,risk_assessments,risk_factor_values,priority_decisions TO vulnsight_app",
+				"GRANT INSERT ON ml_predictions TO vulnsight_app",
+				"GRANT UPDATE(criticality,exposure) ON assets TO vulnsight_app",
+			)
+		}
 		for _, grant := range grants {
 			if _, err = tx.Exec(grant); err != nil {
 				log.Fatal("runtime grant failed")

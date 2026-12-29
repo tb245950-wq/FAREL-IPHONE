@@ -1,5 +1,7 @@
 # Phase 02 PostgreSQL data dictionary
 
+**Phase 05 note:** Goose v9 changes are recorded in the delta at the end. Existing inventories are historical snapshots. The isolated PostgreSQL 17 v9 catalogue contains 38 domain tables.
+
 **Phase 04 note:** Goose v8 additions are recorded in the delta at the end. The original table inventory is a version 5 snapshot; current isolated PostgreSQL 17 has 35 domain tables.
 
 **Phase 03 implementation update:** The Phase 02 inventory below describes Goose 1–5. Goose v6–7 add the columns/tables listed in the Phase 03 delta section at the end of this document. PostgreSQL 17 catalog inspection of a fresh v7 migration reports 34 domain tables. See [schema impact](PHASE_03_RBAC_SCHEMA_IMPACT.md).
@@ -802,3 +804,19 @@ These three new tables make 34 domain tables at v7; Goose's version table is sep
 | `permissions` / `role_permissions` | `scope.approve` and `scope.revoke` non-delegable keys on protected Administrator system role | Migration role seeds these grants. Runtime cannot modify catalog or system grants. |
 
 Migration v8 does not introduce asset criticality/exposure or analyst severity. Those remain Phase 05 design work. The runtime role is provisioned after migration with narrow operational table/column grants; RLS remains disabled. PostgreSQL constraints alone do not validate owner evidence or authorize a request.
+
+## Phase 05 delta — Goose v9
+
+| Table | Added fields / constraints | Operational rule |
+|---|---|---|
+| `assets` | `criticality` SMALLINT NULL, CHECK 1–5; `exposure` TEXT NOT NULL DEFAULT UNKNOWN, CHECK INTERNET/INTERNAL/ISOLATED/UNKNOWN | Legacy criticality remains NULL and exposure UNKNOWN; Analyst-only update through explicit API. |
+| `asset_context_history` (new) | UUID PK; tenant/asset/actor FKs; previous/new criticality/exposure, justification, information source and timestamp | Append-only trigger; source/actor/history preserved. |
+| `finding_context_evidence` (new) | UUID PK; tenant/finding/actor FKs; kind/state, source/ref, observed/verified times, CVSS version/vector/score and vector_verified | Append-only trigger; PostgreSQL checks valid kind/state/version/score shape, API checks source allowlist, vector and freshness. |
+| `finding_analyst_severity` (new) | UUID PK; tenant/finding/actor FKs; INFO/LOW/MEDIUM/HIGH/CRITICAL, justification, timestamp | Append-only and separate from scanner severity. |
+| `risk_assessments` | calculation_status COMPLETE/INSUFFICIENT_DATA, risk_score numeric(4,2) NULL, risk_class NULL, missing_reasons JSONB, input_snapshot JSONB | CHECK enforces score/class both present only when complete; historical trigger remains. Methodology ID stored in existing methodology_version. |
+| `risk_factor_values` | normalized_value, weight, contribution numeric; optional evidence_id FK | Immutable factors and provenance snapshots. |
+| `priority_decisions` | decision_type MANUAL/ACCEPT/OVERRIDE and provenance nullable for historical rows; CHECK ties manual to NULL prediction | New API records explicit type; existing historical rows are not arbitrarily relabeled. |
+| `ml_predictions` | prediction_provenance REAL/MOCK nullable for historical rows | Operational reads/decisions exclude MOCK. No real model is deployed. |
+| `permissions` / `role_permissions` | Non-delegable `asset.context.update`, `finding.context.update`, `finding.severity.update`, `priority.manual` seeded for system Security Analyst | Backend middleware still checks active membership, tenant and object; no Administrator/Developer/custom mutation grant. |
+
+Runtime provisioning grants SELECT/INSERT on new immutable tables, column-limited UPDATE on asset criticality/exposure, and INSERT on predictions for the internal persistence boundary. Runtime owns no table and cannot modify historical evidence or schema. RLS remains disabled; all operational reads and writes must enforce tenant/assignment predicates in the API.

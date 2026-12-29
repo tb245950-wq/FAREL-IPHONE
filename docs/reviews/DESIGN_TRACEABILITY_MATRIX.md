@@ -1,5 +1,17 @@
 # Design traceability matrix
 
+## Phase 05 backend addendum (2026-12-29)
+
+Owner decisions DEC-P05-01–12 are recorded in the [Phase 05 register](PHASE_05_DECISION_REGISTER.md). This is engineering traceability against the unchanged Requirements Master; FR/TC statuses remain PLANNED/NOT TESTED pending formal acceptance. Actual evidence is in the [Phase 05 test report](../testing/PHASE_05_TEST_REPORT.md).
+
+| Requirement | Implementation | Verification boundary |
+|---|---|---|
+| FR-036–037 | Append-only versioned CVSS evidence; asset criticality/exposure; exploitability/threat source/ref/time/freshness; separate analyst severity | API, vector and stale-evidence tests; external source credibility relies on Analyst review |
+| FR-038–039 | `CONTEXTUAL_RISK_WEIGHTED_V1` integer arithmetic, abstention, factor snapshot/history/outdated flag | Owner fixtures A/B/C and two-tenant integration; policy weights are not empirical model weights |
+| FR-040–045 | Versioned Go ML transport adapter, test-only mock and prediction persistence boundary | Mock contract only; real FastAPI priority inference and model performance remain Phase 05H pending |
+| FR-046–048 | Same-finding accept/override routes, justified manual P1–P4, immutable decisions | Synthetic-only positive/negative decision tests; no real model claim |
+| FR-064 | Active membership, permission and tenant/assigned-finding filters | Cross-tenant, Developer and custom-role tests |
+
 ## Phase 04 implementation addendum (2026-12-28)
 
 The controlling Requirements Master XLSX remains unchanged; these are engineering links and test evidence, not FR/TC acceptance. Owner decisions: [DEC-P04-01–10](PHASE_04_DECISION_REGISTER.md). Actual tests: [Phase 04 test report](../testing/PHASE_04_TEST_REPORT.md).

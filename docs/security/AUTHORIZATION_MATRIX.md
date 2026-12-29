@@ -1,10 +1,21 @@
 # Phase 03A authorization matrix
 
+## Phase 05 owner-approved additions (2026-12-29)
+
+The owner approved new non-delegable mutations in DEC-P05-03, 05, 07 and 12. They are seeded only for Security Analyst; all require active tenant membership, server-verified finding/asset ownership and an audit record. Reads reuse `target.read`, `finding.read`, `finding.history.read` and `prediction.read`; Developer and custom-role reads remain assigned-resource scoped. Administrator receives no Analyst mutation privilege. These additions do not grant real ML inference while Phase 05H waits for the model team.
+
+| Permission key | A | S | D/custom | Scope and resource condition | Requirement |
+|---|---|---|---|---|---|
+| asset.context.update | — | ✓ | — | Own organization asset; justification/source; immutable before/after history | FR-037, FR-064 |
+| finding.context.update | — | ✓ | — | Own organization finding; approved evidence source and time; no original scanner overwrite | FR-036–039, FR-064 |
+| finding.severity.update | — | ✓ | — | Own organization finding; separate Analyst severity with justification/history | FR-036–039, FR-064 |
+| priority.manual | — | ✓ | — | Own organization finding; P1–P4 and mandatory reason, no fabricated prediction | FR-046–048 owner fallback, FR-064 |
+
 **2026-12-28 final owner decision and follow-up:** FR-011 is resolved by organization-owned custom roles alongside three protected system roles; FR-012 remains separate assignment management. The owner then approved delegation of operational **read-only** permissions subject to both tenant and assigned-task scope. This supersedes the fixed-role restriction and the historical conflict text below. See [decision register](SECURITY_DECISION_REGISTER.md).
 
 **Status: Phase 03A COMPLETE; Phase 03 authentication and role management implemented.** Source: owner's Phase 03A approval prompt and four attached policy images, received 2026-12-28; reconciled with the controlling Requirements Master XLSX in the project root. This is owner approval only, not lecturer approval or functional verification. The historical proposal in docs/06-security/AUTHORIZATION_MATRIX.md is superseded where it differs.
 
-A = Administrator, S = Security Analyst, D = Developer. ✓ = allowed, — = denied, T = assigned task or required related context, Self = own account. Every tenant operation requires active user, active membership, server-validated organization, permission and resource condition. Every unspecified permission is denied. Authentication and role-management keys are enforced by the Phase 03 API; operational business keys are reserved for later modules. Business keys are design contracts for later phases, not Phase 03 endpoints.
+A = Administrator, S = Security Analyst, D = Developer. ✓ = allowed, — = denied, T = assigned task or required related context, Self = own account. Every tenant operation requires active user, active membership, server-validated organization, permission and resource condition. Every unspecified permission is denied. Phase 03 authentication/role keys, Phase 04 offline operations, and Phase 05 context/risk/manual-priority keys have API routes. Real prediction requests remain unavailable until Phase 05H; Phase 06 remediation/verification keys remain design contracts.
 
 | Permission key / operation | A | S | D | Tenant and resource condition | Requirement |
 |---|---|---|---|---|---|

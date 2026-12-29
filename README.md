@@ -1,6 +1,6 @@
 # VulnSight
 
-VulnSight is a finding-focused vulnerability management project. Phase 01 and Phase 02 database scope are complete. Phase 03 provides authentication, organization-scoped RBAC, a protected portal and a non-superuser API database login. Phase 04 adds tenant-scoped asset, target, offline assessment import and finding APIs. Active scanning, ML inference, remediation and verification remain outside this phase. See the [Phase 04 report](docs/reviews/PHASE_04_COMPLETION_REPORT.md).
+VulnSight is a finding-focused vulnerability management project. Phase 03 provides authentication, organization-scoped RBAC and a protected portal; Phase 04 adds tenant-scoped assets, targets, offline imports and findings. Phase 05 adds approved asset context, reproducible contextual risk and manual Analyst P1–P4 decisions. Real ML inference remains disabled until the model and feature contract are approved. Active scanning, remediation and verification are outside this scope. See the [Phase 05 report](docs/reviews/PHASE_05_COMPLETION_REPORT.md).
 
 ## Local startup
 
@@ -16,7 +16,7 @@ docker compose --profile tools run --rm provision
 docker compose up -d --build api worker website portal
 ```
 
-The first provision creates the non-superuser migration/runtime roles. Goose versions 1–8 run as the migration role. The second provision grants narrow runtime table privileges. The API refuses a superuser or schema-owning runtime login. `APP_ORIGIN` must match the portal browser origin; production requires HTTPS. Local mail messages for invitations and reset tokens are written in the API container under `/tmp/vulnsight-mail`; configure and verify real mail delivery before production use.
+The first provision creates the non-superuser migration/runtime roles. Goose versions 1–9 run as the migration role. The second provision grants narrow runtime table privileges. The API refuses a superuser or schema-owning runtime login. `APP_ORIGIN` must match the portal browser origin; production requires HTTPS. Local mail messages for invitations and reset tokens are written in the API container under `/tmp/vulnsight-mail`; configure and verify real mail delivery before production use.
 
 Create the first organization Administrator explicitly after migration using a password file readable only by its owner (mode `0600`); the password is never a CLI argument. For example, with an absolute local password-file path:
 

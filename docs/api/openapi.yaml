@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VulnSight API
   version: 0.1.0
-  description: Phase 03 authentication and Phase 04 offline asset, target, scope, assessment and finding APIs. Browser mutations require APP_ORIGIN in Origin; opaque session cookie is HttpOnly. Active scanning and later ML/remediation workflows remain unimplemented.
+  description: Phase 03 authentication, Phase 04 offline operations and Phase 05 contextual risk/manual priority APIs. Active scanning and real ML inference remain disabled.
 servers:
   - url: http://127.0.0.1:8083
     description: Local Docker Compose host binding
@@ -960,6 +960,605 @@ paths:
           description: Permission or scope denied
         '404':
           description: Tenant resource not found
+  /organizations/{organizationID}/assets/{assetID}/context:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: assetID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read asset context
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsAssetsContextPhase05
+    patch:
+      summary: Update asset context with reason and source
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - exposure
+              - justification
+              - source
+              properties:
+                exposure:
+                  enum:
+                  - INTERNET
+                  - INTERNAL
+                  - ISOLATED
+                  - UNKNOWN
+                justification:
+                  type: string
+                source:
+                  type: string
+                criticality:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 1
+                  maximum: 5
+      operationId: patchOrganizationsAssetsContextPhase05
+  /organizations/{organizationID}/assets/{assetID}/context/history:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: assetID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read immutable asset context history
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsAssetsContextHistoryPhase05
+  /organizations/{organizationID}/findings/{findingID}/context-evidence:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read finding risk evidence
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsFindingsContext-evidencePhase05
+    post:
+      summary: Record append-only CVSS or contextual evidence
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - kind
+              - source
+              - reference
+              - observedAt
+              - verifiedAt
+              properties:
+                kind:
+                  enum:
+                  - CVSS
+                  - EXPLOITABILITY
+                  - THREAT
+                source:
+                  type: string
+                reference:
+                  type: string
+                observedAt:
+                  type: string
+                  format: date-time
+                verifiedAt:
+                  type: string
+                  format: date-time
+                state:
+                  enum:
+                  - CONFIRMED
+                  - NOT_OBSERVED
+                  - UNKNOWN
+                  - ACTIVE
+                cvssVersion:
+                  enum:
+                  - '3.0'
+                  - '3.1'
+                  - '4.0'
+                cvssVector:
+                  type: string
+                cvssScore:
+                  type: number
+                  minimum: 0
+                  maximum: 10
+      operationId: postOrganizationsFindingsContext-evidencePhase05
+  /organizations/{organizationID}/findings/{findingID}/analyst-severity:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read analyst severity history
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsFindingsAnalyst-severityPhase05
+    post:
+      summary: Record separate justified analyst severity
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - severity
+              - justification
+              properties:
+                severity:
+                  enum:
+                  - INFO
+                  - LOW
+                  - MEDIUM
+                  - HIGH
+                  - CRITICAL
+                justification:
+                  type: string
+      operationId: postOrganizationsFindingsAnalyst-severityPhase05
+  /organizations/{organizationID}/findings/{findingID}/risk-assessments:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read contextual risk history
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsFindingsRisk-assessmentsPhase05
+    post:
+      summary: Calculate or abstain under CONTEXTUAL_RISK_WEIGHTED_V1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties: {}
+      operationId: postOrganizationsFindingsRisk-assessmentsPhase05
+  /organizations/{organizationID}/findings/{findingID}/risk-assessments/current:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read latest risk status and missing reasons
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsFindingsRisk-assessmentsCurrentPhase05
+  /organizations/{organizationID}/findings/{findingID}/risk-assessments/{riskID}/factors:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: riskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read factors weights and contributions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsFindingsRisk-assessmentsFactorsPhase05
+  /organizations/{organizationID}/findings/{findingID}/predictions:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read real priority recommendations only
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsFindingsPredictionsPhase05
+  /organizations/{organizationID}/findings/{findingID}/predictions/request:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Unavailable until Phase 05H real-model integration
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: postOrganizationsFindingsPredictionsRequestPhase05
+  /organizations/{organizationID}/findings/{findingID}/priority-decisions:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read analyst decision history
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      operationId: getOrganizationsFindingsPriority-decisionsPhase05
+  /organizations/{organizationID}/findings/{findingID}/priority-decisions/manual:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Record justified manual P1-P4 decision
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - priority
+              - justification
+              properties:
+                priority:
+                  enum:
+                  - P1
+                  - P2
+                  - P3
+                  - P4
+                justification:
+                  type: string
+      operationId: postOrganizationsFindingsPriority-decisionsManualPhase05
+  /organizations/{organizationID}/findings/{findingID}/priority-decisions/accept:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Accept real same-finding prediction
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - predictionID
+              properties:
+                predictionID:
+                  type: string
+                  format: uuid
+      operationId: postOrganizationsFindingsPriority-decisionsAcceptPhase05
+  /organizations/{organizationID}/findings/{findingID}/priority-decisions/override:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Override real prediction with justification
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '503':
+          description: ML or database unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - predictionID
+              - priority
+              - justification
+              properties:
+                predictionID:
+                  type: string
+                  format: uuid
+                priority:
+                  enum:
+                  - P1
+                  - P2
+                  - P3
+                  - P4
+                justification:
+                  type: string
+      operationId: postOrganizationsFindingsPriority-decisionsOverridePhase05
 components:
   securitySchemes:
     cookieAuth:

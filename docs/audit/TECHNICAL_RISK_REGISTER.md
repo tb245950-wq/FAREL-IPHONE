@@ -1,5 +1,13 @@
 # Phase 00 technical risk register
 
+## Phase 05 owner resolution and residual risk (2026-12-29)
+
+Owner-selected `CONTEXTUAL_RISK_WEIGHTED_V1` and evidence freshness rules resolve the previous formula ambiguity. The score is not a calibrated exploitation probability; exploitability and threat evidence can correlate and inflate the weighted result. The API relies on Analyst-provided evidence references and does not automatically verify external authenticity. CVSS vectors are version-scored with a pinned dependency; unsupported/inconsistent values are rejected from new risk evidence while original scanner records remain intact. The real ML feature schema/model/evaluation is still absent; only mock contract tests are valid, and Phase 05H remains `WAITING_FOR_ML_TEAM`. See [design](../architecture/CONTEXTUAL_RISK_DESIGN.md) and [tests](../testing/PHASE_05_TEST_REPORT.md).
+
+## Phase 05A risk update (2026-12-29)
+
+The [Phase 05 register](../reviews/PHASE_05_DECISION_REGISTER.md) records open definitions for asset criticality/exposure, CVSS and threat-source provenance, and a reproducible risk methodology. Implementing a guessed formula would create misleading priority decisions and irreproducible history. The present FastAPI endpoint predicts a field called `predicted_severity` and lacks the approved priority/model-version contract; using it for FR-040–045 would mislabel results. Phase 05H remains `WAITING_FOR_ML_TEAM`; mock output must never be presented as a real recommendation. Existing Phase 03/04 protections and manual fallback intent remain the design baseline.
+
 ## Phase 04 implementation update (2026-12-28)
 
 The owner resolved Phase 04A choices in [DEC-P04-01–10](../reviews/PHASE_04_DECISION_REGISTER.md). Two-tenant PostgreSQL 17 tests exercise offline scope approval, tenant and assignment checks, bounded Nuclei/ZAP import, conservative identity, occurrence deduplication, immutable scanner data, runtime DDL denial and Phase 03 regression. The existing risk rows below are historical snapshots. Residual risk: the API stores an authorization evidence reference and reviewer action, but cannot independently prove the asset owner's legal authority; production review must verify that reference. The parser supports documented synthetic format subsets only and needs validation with authorized real-world exports before wider compatibility is claimed. FR-065/066 sandbox isolation and active scanning remain unimplemented release blockers. Raw import artifacts are not retained by the API; operators must preserve originals separately under an approved retention policy. See the [Phase 04 test report](../testing/PHASE_04_TEST_REPORT.md).

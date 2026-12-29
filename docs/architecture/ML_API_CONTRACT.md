@@ -1,0 +1,15 @@
+# Phase 05 ML API contract envelope — draft
+
+**Status: transport boundary implemented and mock-tested; final feature/model contract DRAFT_FOR_AI_ML_TEAM_REVIEW.** Source: owner's Phase 05 request, dependency adjustment and final decisions (2026-12-29), `docs/07-machine-learning/INFERENCE_DATA_CONTRACT.md`, and read-only inspection of `apps/ml-service/app/main.py`. Current `/predict` returns `predicted_severity` and cannot satisfy this priority contract. No final model feature or confidence meaning is approved here. Phase 05H remains `WAITING_FOR_ML_TEAM`.
+
+| Boundary | Draft rule |
+|---|---|
+| Caller | Go API only; no browser-to-ML request and no user-provided ML URL. The adapter uses an operator-configured internal endpoint and bearer service token; real service identity and deployment still need security review. |
+| Version | Explicit contract version and feature schema version; incompatible versions rejected. Model identifier/version must be present in the response and match an approved registry entry. |
+| Request | Correlation/request ID, requested model/version and a feature object produced by an isolated mapper from a recorded risk snapshot. **Feature keys, types, allowed values and missing-feature rules remain TBD with the ML team.** No raw evidence, credentials or sensitive query values. |
+| Success | Same request ID, contract/schema/model versions, `predicted_priority` exactly P1/P2/P3/P4, prediction timestamp, optional confidence only when its model semantics and validation are approved. ML output is a recommendation, never an Analyst decision. |
+| Failure | Invalid request, unavailable, timeout, incompatible version and invalid response produce no prediction. Manual Analyst decision remains available. The Go adapter retries a 503 at most once; other statuses fail closed. Final error vocabulary needs ML team review. |
+| Runtime | Testable `POST /v1/priority:predict` and `GET /ready` boundary, finite configured timeout and at most one retry. No sensitive feature logging. The normal API does not instantiate this adapter or enable inference yet. |
+| Mock | Test-only deterministic response source with a clearly marked mock model ID. It must not be enabled by default or stored/presented as a genuine operational recommendation. |
+
+The request envelope is `contract_version: "v1"`, UUID `request_id`, `feature_schema_version`, `requested_model_version`, and an object `features`. The response repeats correlation/contract/schema fields, supplies `model_version`, `predicted_priority` P1–P4 and `predicted_at`. The adapter currently rejects a `confidence` field because model support and semantics are unapproved. The feature object has **no approved operational keys**. Tests use a `test_only` key and `MOCK-P05-TEST` identifier solely against a local mock. Phase 05H must settle real feature mapping, missingness, identity, trusted artifact provenance and confidence before live calls. See the [decision register](../reviews/PHASE_05_DECISION_REGISTER.md).

@@ -1,0 +1,9 @@
+# ML integration design — backend boundary
+
+**Status:** adapter/mock verified only; real priority model integration is Phase 05H `WAITING_FOR_ML_TEAM`. The owner approved this separation on 2026-12-29. FR-040–045 remain unverified for real inference.
+
+The Go API owns authorization, finding/risk lookup, feature mapping and prediction persistence. `internal/mlclient` is a versioned HTTP transport boundary with a `Predictor` interface; final model-specific feature names, encodings and missingness are intentionally absent until AI/ML team approval. It validates correlation ID, contract/schema/model version, P1–P4, timestamp and rejects unsupported confidence. It uses a configured internal endpoint, service token, finite timeout and at most one retry for 503. The endpoint is not selected by a browser request. The Phase 05 runtime does not instantiate or expose real prediction calls; `/predictions/request` returns 503, and unrelated asset, finding, risk and manual-decision operations continue.
+
+Tests use a separate `httptest` mock identifier `MOCK-P05-TEST` with deterministic P1–P4 and invalid/missing-version, confidence, timeout and unavailable cases. Mock records are marked `MOCK` and excluded from operational prediction reads or accept/override. The current Python FastAPI `/predict` endpoint reports `predicted_severity` and cannot be substituted for P1–P4 remediation priority. No team source, dataset, model artifact or training code was changed.
+
+Real integration requires the ML team to approve the feature schema, preprocessing, model artifact provenance, version compatibility and optional confidence semantics, and provide an evaluated priority service. Only then enable a runtime adapter and `REAL` prediction writes behind service identity controls. See the [draft contract](ML_API_CONTRACT.md).

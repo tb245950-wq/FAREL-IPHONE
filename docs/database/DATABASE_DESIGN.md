@@ -1,5 +1,7 @@
 # Phase 02 database design
 
+**Phase 05 backend delta:** Goose v9 adds approved asset context, append-only risk evidence and severity history, reproducible contextual risk outputs, explicit analyst decision provenance and prediction provenance. Existing migrations 1–8 remain unchanged. The current isolated PostgreSQL 17 catalogue has 38 domain tables after v9. See [Phase 05 risk design](../architecture/CONTEXTUAL_RISK_DESIGN.md); the original Phase 02 text below is historical.
+
 **Phase 04 implementation delta:** Goose v8 extends scope authorization, immutable occurrence provenance and separate analyst annotations. It preserves migrations 1–7 and brings the isolated PostgreSQL 17 catalog to 35 domain tables. See the [dictionary](DATA_DICTIONARY.md) and [Phase 04 completion report](../reviews/PHASE_04_COMPLETION_REPORT.md). The original Phase 02 analysis below is historical.
 
 **Phase 03 implementation update:** retain three immutable canonical system roles and support organization-owned custom roles through Goose v6–7. [Schema impact](PHASE_03_RBAC_SCHEMA_IMPACT.md) and the Phase 03 delta in [data dictionary](DATA_DICTIONARY.md) describe the new schema. The Phase 02 text below remains historical for versions 1–5.
