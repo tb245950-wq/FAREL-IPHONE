@@ -1,5 +1,7 @@
 # VulnSight engineering roadmap
 
+**Phase 06 offline completion, 2026-12-29:** DEC-P06-01–04 approved one authoritative task lifecycle, private 10 MiB evidence on a dedicated volume, latest-submission reassessment coverage, non-self verification and `ALL_REQUIRED_TASKS_VERIFIED` closure. Phase 06A and the tested Phase 06 offline workflow are COMPLETE; see the [completion review](reviews/PHASE_06_COMPLETION_REPORT.md) and [test report](testing/PHASE_06_TEST_REPORT.md). Real model integration remains WAITING_FOR_ML_TEAM; FR-065/066 active-scan sandbox controls are unverified and Phase 07 has not started.
+
 **Phase 05 owner resolution, 2026-12-29:** DEC-P05-01–12 resolved the contextual-risk design gate. Phase 05A is COMPLETE; Goose v9 and backend risk/manual-priority paths are under Phase 05 verification. Real model integration remains Phase 05H `WAITING_FOR_ML_TEAM`. The earlier OWNER_REVIEW_REQUIRED paragraph below is a historical Phase 05A snapshot; see the [current decision register](reviews/PHASE_05_DECISION_REGISTER.md).
 
 **Phase 05A review, 2026-12-29:** Local Phase 03–04 checkpoint `998c065` created before Phase 05 work. The [Phase 05 decision register](reviews/PHASE_05_DECISION_REGISTER.md) identifies unresolved asset-context definitions, CVSS/threat source policy and contextual-risk methodology. Phase 05B–G implementation is paused at the owner design gate. Phase 05H real-model integration is `WAITING_FOR_ML_TEAM`; the existing severity prototype is not a priority service. No Phase 05 migration or runtime code was added.

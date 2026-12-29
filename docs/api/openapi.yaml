@@ -2,10 +2,11 @@ openapi: 3.1.0
 info:
   title: VulnSight API
   version: 0.1.0
-  description: Phase 03 authentication, Phase 04 offline operations and Phase 05 contextual risk/manual priority APIs. Active scanning and real ML inference remain disabled.
+  description: Phase 03 authentication, Phase 04 offline operations, Phase 05 contextual risk/manual priority, and Phase 06
+    offline remediation/reassessment/verification. Active scanning and real ML inference remain disabled.
 servers:
-  - url: http://127.0.0.1:8083
-    description: Local Docker Compose host binding
+- url: http://127.0.0.1:8083
+  description: Local Docker Compose host binding
 paths:
   /health:
     get:
@@ -38,38 +39,57 @@ paths:
   /auth/login:
     post:
       summary: Start an eight-hour maximum session
-      description: Generic credential failure; default five failures per 15 minutes are rate limited by account and source; thresholds are configurable.
+      description: Generic credential failure; default five failures per 15 minutes are rate limited by account and source;
+        thresholds are configurable.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required:
+              - email
+              - password
               properties:
-                email: { type: string, format: email }
-                password: { type: string, format: password }
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
       responses:
-        '200': { description: Session cookie set }
-        '401': { description: Invalid credentials }
-        '429': { description: Rate limited }
+        '200':
+          description: Session cookie set
+        '401':
+          description: Invalid credentials
+        '429':
+          description: Rate limited
   /auth/logout:
     post:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Revoke current session and clear cookie
       responses:
-        '200': { description: Session revoked }
-        '401': { description: Authentication required }
+        '200':
+          description: Session revoked
+        '401':
+          description: Authentication required
   /auth/me:
     get:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Current user and active organizations
       responses:
-        '200': { description: User ID, email and active organization summaries; never password hash }
-        '401': { description: Missing, expired or revoked session }
+        '200':
+          description: User ID
+          email and active organization summaries; never password hash: null
+        '401':
+          description: Missing
+          expired or revoked session: null
   /auth/password:
     post:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Change own password and revoke sessions
       requestBody:
         required: true
@@ -77,151 +97,231 @@ paths:
           application/json:
             schema:
               type: object
-              required: [currentPassword, newPassword]
+              required:
+              - currentPassword
+              - newPassword
               properties:
-                currentPassword: { type: string, format: password }
-                newPassword: { type: string, format: password, minLength: 15 }
+                currentPassword:
+                  type: string
+                  format: password
+                newPassword:
+                  type: string
+                  format: password
+                  minLength: 15
       responses:
-        '200': { description: Password changed; sessions revoked }
-        '401': { description: Invalid current credentials }
+        '200':
+          description: Password changed; sessions revoked
+        '401':
+          description: Invalid current credentials
   /auth/recovery:
     post:
       summary: Request a password reset through the configured local test mail transport
       responses:
-        '200': { description: Generic response for known and unknown accounts }
+        '200':
+          description: Generic response for known and unknown accounts
   /auth/reset:
     post:
       summary: Consume a 15-minute single-use reset token
       responses:
-        '200': { description: Password reset and sessions revoked }
-        '400': { description: Invalid or expired token }
+        '200':
+          description: Password reset and sessions revoked
+        '400':
+          description: Invalid or expired token
   /auth/invitations/accept:
     post:
       summary: Consume a 24-hour single-use invitation
       description: Existing users must also have an active session for the invited account.
       responses:
-        '200': { description: Membership and role added }
-        '400': { description: Invalid or expired invitation }
-        '401': { description: Existing user must sign in }
+        '200':
+          description: Membership and role added
+        '400':
+          description: Invalid or expired invitation
+        '401':
+          description: Existing user must sign in
   /organizations/{organizationID}:
     get:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Read an active member's organization
-      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
       responses:
-        '200': { description: Organization ID and name }
-        '404': { description: No active membership or organization }
+        '200':
+          description: Organization ID and name
+        '404':
+          description: No active membership or organization
   /organizations/{organizationID}/members:
     get:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Administrator lists organization members
-      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
       responses:
-        '200': { description: Member IDs, email and active status }
-        '403': { description: Permission denied }
+        '200':
+          description: Member IDs
+          email and active status: null
+        '403':
+          description: Permission denied
   /organizations/{organizationID}/members/{userID}:
     patch:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Administrator suspends or reactivates an organization membership
       parameters:
-        - { $ref: '#/components/parameters/organizationID' }
-        - { name: userID, in: path, required: true, schema: { type: string, format: uuid } }
+      - $ref: '#/components/parameters/organizationID'
+      - name: userID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
-        '200': { description: Membership status changed }
-        '409': { description: Last active Administrator protected }
+        '200':
+          description: Membership status changed
+        '409':
+          description: Last active Administrator protected
   /organizations/{organizationID}/invitations:
     post:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Administrator invites an email to an available role in this organization
-      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
       responses:
-        '201': { description: Local test mail transport accepted invitation }
-        '403': { description: Permission denied }
+        '201':
+          description: Local test mail transport accepted invitation
+        '403':
+          description: Permission denied
   /organizations/{organizationID}/roles:
     get:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: List system roles and organization-owned custom roles
-      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
       responses:
-        '200': { description: Available role summaries }
+        '200':
+          description: Available role summaries
     post:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Create an organization-owned custom role
-      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
       responses:
-        '201': { description: Custom role ID }
-        '403': { description: Permission denied }
+        '201':
+          description: Custom role ID
+        '403':
+          description: Permission denied
   /organizations/{organizationID}/roles/history:
     get:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Read recent append-only role events for this organization
-      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
       responses:
-        '200': { description: Up to 100 recent events }
+        '200':
+          description: Up to 100 recent events
   /organizations/{organizationID}/roles/{roleID}:
     get:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Role details and grants
-      parameters: [{ $ref: '#/components/parameters/organizationID' }, { $ref: '#/components/parameters/roleID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
+      - $ref: '#/components/parameters/roleID'
       responses:
-        '200': { description: Role details }
-        '404': { description: Role not available in organization }
+        '200':
+          description: Role details
+        '404':
+          description: Role not available in organization
     patch:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Update custom role name and description
-      parameters: [{ $ref: '#/components/parameters/organizationID' }, { $ref: '#/components/parameters/roleID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
+      - $ref: '#/components/parameters/roleID'
       responses:
-        '200': { description: Role updated }
-        '404': { description: System or foreign role cannot be updated }
+        '200':
+          description: Role updated
+        '404':
+          description: System or foreign role cannot be updated
   /organizations/{organizationID}/roles/{roleID}/permissions:
     put:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Replace custom role grants with approved read-only assigned-task keys
-      parameters: [{ $ref: '#/components/parameters/organizationID' }, { $ref: '#/components/parameters/roleID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
+      - $ref: '#/components/parameters/roleID'
       responses:
-        '200': { description: Grants replaced }
-        '403': { description: Non-delegable grant or own effective privilege change }
+        '200':
+          description: Grants replaced
+        '403':
+          description: Non-delegable grant or own effective privilege change
   /organizations/{organizationID}/roles/{roleID}/archive:
     post:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Archive unused custom role
-      parameters: [{ $ref: '#/components/parameters/organizationID' }, { $ref: '#/components/parameters/roleID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
+      - $ref: '#/components/parameters/roleID'
       responses:
-        '200': { description: Role archived }
-        '409': { description: Active assignments must be revoked first }
+        '200':
+          description: Role archived
+        '409':
+          description: Active assignments must be revoked first
   /organizations/{organizationID}/role-assignments:
     get:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Administrator lists organization role assignments
-      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
       responses:
-        '200': { description: Member and role IDs }
+        '200':
+          description: Member and role IDs
     post:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Assign an available role to an active organization member
-      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      parameters:
+      - $ref: '#/components/parameters/organizationID'
       responses:
-        '200': { description: Assignment present }
-        '403': { description: Self-change or unauthorized role }
+        '200':
+          description: Assignment present
+        '403':
+          description: Self-change or unauthorized role
   /organizations/{organizationID}/role-assignments/{userID}/{roleID}:
     delete:
-      security: [{ cookieAuth: [] }]
+      security:
+      - cookieAuth: []
       summary: Revoke an organization role assignment
       parameters:
-        - { $ref: '#/components/parameters/organizationID' }
-        - { $ref: '#/components/parameters/roleID' }
-        - { name: userID, in: path, required: true, schema: { type: string, format: uuid } }
+      - $ref: '#/components/parameters/organizationID'
+      - $ref: '#/components/parameters/roleID'
+      - name: userID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
-        '200': { description: Assignment revoked }
-        '409': { description: Last active Administrator protected }
+        '200':
+          description: Assignment revoked
+        '409':
+          description: Last active Administrator protected
   /organizations/{organizationID}/assets:
     get:
-      security: &id001
+      security:
       - cookieAuth: []
       summary: List tenant assets; assigned-work filter for Developer/custom roles
       parameters:
-      - &id002
-        $ref: '#/components/parameters/organizationID'
+      - $ref: '#/components/parameters/organizationID'
       responses:
         '200':
           description: Operation completed
@@ -234,10 +334,11 @@ paths:
         '404':
           description: Tenant resource not found
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst creates tenant asset
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       requestBody:
         required: true
         content:
@@ -268,10 +369,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/assets/{assetID}:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Read authorized asset
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: assetID
         in: path
         required: true
@@ -290,10 +392,11 @@ paths:
         '404':
           description: Tenant resource not found
     patch:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst updates asset name or kind
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: assetID
         in: path
         required: true
@@ -328,10 +431,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/assets/{assetID}/archive:
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst archives asset after dependent targets
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: assetID
         in: path
         required: true
@@ -351,10 +455,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/targets:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: List tenant targets; assigned-work filter for Developer/custom roles
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       responses:
         '200':
           description: Operation completed
@@ -367,10 +472,11 @@ paths:
         '404':
           description: Tenant resource not found
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst creates draft target under active tenant asset
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       requestBody:
         required: true
         content:
@@ -405,10 +511,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/targets/{targetID}:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Read authorized target
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: targetID
         in: path
         required: true
@@ -427,10 +534,11 @@ paths:
         '404':
           description: Tenant resource not found
     patch:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst updates target name/base URL using optimistic version
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: targetID
         in: path
         required: true
@@ -469,10 +577,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/targets/{targetID}/archive:
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst archives target after approved scopes end
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: targetID
         in: path
         required: true
@@ -492,10 +601,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/targets/{targetID}/scopes:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst or scope approver lists scope evidence and lifecycle
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: targetID
         in: path
         required: true
@@ -514,10 +624,11 @@ paths:
         '404':
           description: Tenant resource not found
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst drafts offline-import scope
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: targetID
         in: path
         required: true
@@ -566,10 +677,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/targets/{targetID}/scopes/{scopeID}/approve:
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Different organization Administrator approves owner-backed draft scope
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: targetID
         in: path
         required: true
@@ -595,10 +707,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/targets/{targetID}/scopes/{scopeID}/revoke:
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Organization Administrator revokes approved scope
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: targetID
         in: path
         required: true
@@ -624,10 +737,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/targets/{targetID}/assessments:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst views assessment history for target
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: targetID
         in: path
         required: true
@@ -647,10 +761,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/assessments:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst lists tenant assessments
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       responses:
         '200':
           description: Operation completed
@@ -663,10 +778,11 @@ paths:
         '404':
           description: Tenant resource not found
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst creates draft assessment for current approved scope
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       requestBody:
         required: true
         content:
@@ -697,10 +813,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/assessments/{assessmentID}:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst reads assessment detail
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: assessmentID
         in: path
         required: true
@@ -720,10 +837,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/assessments/{assessmentID}/runs:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst lists offline assessment runs
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: assessmentID
         in: path
         required: true
@@ -743,10 +861,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/assessments/{assessmentID}/history:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst reads append-only assessment audit history
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: assessmentID
         in: path
         required: true
@@ -766,10 +885,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/assessments/{assessmentID}/cancel:
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst cancels draft assessment
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: assessmentID
         in: path
         required: true
@@ -789,10 +909,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/assessments/{assessmentID}/import:
     post:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst atomically imports a bounded offline Nuclei JSONL or ZAP Traditional JSON report
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: assessmentID
         in: path
         required: true
@@ -838,10 +959,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/findings:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Search/filter tenant or assigned findings with page, limit and allowlisted sort
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       responses:
         '200':
           description: Operation completed
@@ -855,10 +977,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/findings/{findingID}:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Read authorized finding detail with redacted URL query
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: findingID
         in: path
         required: true
@@ -878,10 +1001,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/findings/{findingID}/occurrences:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Read occurrence provenance; raw source content only for Analyst
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: findingID
         in: path
         required: true
@@ -901,10 +1025,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/findings/{findingID}/history:
     get:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Read finding status and annotation history
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: findingID
         in: path
         required: true
@@ -924,10 +1049,11 @@ paths:
           description: Tenant resource not found
   /organizations/{organizationID}/findings/{findingID}/analysis:
     patch:
-      security: *id001
+      security:
+      - cookieAuth: []
       summary: Analyst appends note or description; scanner fields immutable
       parameters:
-      - *id002
+      - $ref: '#/components/parameters/organizationID'
       - name: findingID
         in: path
         required: true
@@ -1559,6 +1685,800 @@ paths:
                 justification:
                   type: string
       operationId: postOrganizationsFindingsPriority-decisionsOverridePhase05
+  /organizations/{organizationID}/permissions:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    get:
+      summary: Read own effective permission keys for selected active organization
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: getOrganizationsOrganizationidPermissions
+  /organizations/{organizationID}/remediation-tasks:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    get:
+      summary: List own-tenant remediation tasks; Developer and custom role limited to current assignment
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: getOrganizationsOrganizationidRemediation_Tasks
+    post:
+      summary: Analyst assigns required task after an authorized P1–P4 decision
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidRemediation_Tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - findingID
+              - assigneeID
+              - reason
+              properties:
+                findingID:
+                  type: string
+                  format: uuid
+                assigneeID:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                dueAt:
+                  type: string
+                  format: date-time
+  /organizations/{organizationID}/remediation-tasks/{taskID}:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read tenant and assigned-resource scoped task
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: getOrganizationsOrganizationidRemediation_TasksTaskid
+  /organizations/{organizationID}/remediation-tasks/{taskID}/history:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read immutable assignment and status events
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: getOrganizationsOrganizationidRemediation_TasksTaskidHistory
+  /organizations/{organizationID}/remediation-tasks/{taskID}/reassign:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Analyst reassigns before submission with reason and optimistic version
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidRemediation_TasksTaskidReassign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - assigneeID
+              - reason
+              - version
+              properties:
+                assigneeID:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                version:
+                  type: integer
+                  minimum: 1
+  /organizations/{organizationID}/remediation-tasks/{taskID}/progress:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Assigned Developer moves to IN_PROGRESS or SUBMITTED
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidRemediation_TasksTaskidProgress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - state
+              - reason
+              - version
+              properties:
+                state:
+                  enum:
+                  - IN_PROGRESS
+                  - SUBMITTED
+                reason:
+                  type: string
+                version:
+                  type: integer
+                  minimum: 1
+  /organizations/{organizationID}/remediation-tasks/{taskID}/notes:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Assigned Developer appends a remediation note
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidRemediation_TasksTaskidNotes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - note
+              properties:
+                note:
+                  type: string
+    get:
+      summary: Read append-only remediation notes for authorized task
+      operationId: getRemediationTaskNotes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Task notes
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Task not found
+  /organizations/{organizationID}/remediation-tasks/{taskID}/evidence:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read authorized evidence metadata; file bytes need separate non-delegable read permission
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: getOrganizationsOrganizationidRemediation_TasksTaskidEvidence
+    post:
+      summary: Assigned Developer uploads private validated evidence
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidRemediation_TasksTaskidEvidence
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF/PNG/JPEG/TXT/JSON/LOG, maximum 10 MiB
+  /organizations/{organizationID}/remediation-tasks/{taskID}/evidence/{evidenceID}/download:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: evidenceID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Download private SHA-256 validated evidence as attachment
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: getOrganizationsOrganizationidRemediation_TasksTaskidEvidenceEvidenceidDownload
+  /organizations/{organizationID}/remediation-tasks/{taskID}/verification/start:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Analyst moves latest submission to UNDER_VERIFICATION
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidRemediation_TasksTaskidVerificationStart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - version
+              - reason
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+  /organizations/{organizationID}/remediation-tasks/{taskID}/verification:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Analyst records PASSED, FAILED or INSUFFICIENT_EVIDENCE bound to current submission and coverage
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidRemediation_TasksTaskidVerification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - runID
+              - outcome
+              - justification
+              - version
+              properties:
+                runID:
+                  type: string
+                  format: uuid
+                outcome:
+                  enum:
+                  - PASSED
+                  - FAILED
+                  - INSUFFICIENT_EVIDENCE
+                justification:
+                  type: string
+                version:
+                  type: integer
+                  minimum: 1
+  /organizations/{organizationID}/remediation-tasks/{taskID}/verifications:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: taskID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read immutable task verification history
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: getOrganizationsOrganizationidRemediation_TasksTaskidVerifications
+  /organizations/{organizationID}/reassessments:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    post:
+      summary: Analyst imports authorized offline reassessment with explicit per-task coverage; no scanner execution
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidReassessments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - targetID
+              - findingID
+              - scopeID
+              - sourceTool
+              - startedAt
+              - finishedAt
+              - artifactRef
+              - coverage
+              properties:
+                targetID:
+                  type: string
+                  format: uuid
+                findingID:
+                  type: string
+                  format: uuid
+                scopeID:
+                  type: string
+                  format: uuid
+                sourceTool:
+                  enum:
+                  - MANUAL
+                  - nuclei
+                  - zap
+                sourceVersion:
+                  type: string
+                startedAt:
+                  type: string
+                  format: date-time
+                finishedAt:
+                  type: string
+                  format: date-time
+                artifactRef:
+                  type: string
+                reportFormat:
+                  enum:
+                  - nuclei-jsonl
+                  - zap-traditional-json
+                report:
+                  type: string
+                coverage:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - taskID
+                    - endpoint
+                    - method
+                    - vulnerabilityContext
+                    - procedure
+                    - observedState
+                    - evidenceRef
+                    - evidenceDigest
+                    properties:
+                      taskID:
+                        type: string
+                        format: uuid
+                      endpoint:
+                        type: string
+                        format: uri
+                      method:
+                        type: string
+                      vulnerabilityContext:
+                        type: string
+                      procedure:
+                        type: string
+                      observedState:
+                        enum:
+                        - REMEDIATED
+                        - PERSISTENT
+                        - INCONCLUSIVE
+                      evidenceRef:
+                        type: string
+                      evidenceDigest:
+                        type: string
+                        pattern: ^[0-9a-fA-F]{64}$
+                      limitations:
+                        type: string
+  /organizations/{organizationID}/reassessments/{runID}:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: runID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read authorized offline reassessment summary
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: getOrganizationsOrganizationidReassessmentsRunid
+  /organizations/{organizationID}/findings/{findingID}/close:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Analyst explicitly closes finding with latest-submission verification and recurrence checks
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidFindingsFindingidClose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - version
+              - justification
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                justification:
+                  type: string
+  /organizations/{organizationID}/findings/{findingID}/reopen:
+    parameters:
+    - $ref: '#/components/parameters/organizationID'
+    - name: findingID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Analyst explicitly reopens a closed finding after a newer same-identity occurrence
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Authorized result
+        '201':
+          description: Created
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Lifecycle or coverage conflict
+        '503':
+          description: Service unavailable
+      operationId: postOrganizationsOrganizationidFindingsFindingidReopen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - version
+              - justification
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                justification:
+                  type: string
 components:
   securitySchemes:
     cookieAuth:
@@ -1566,30 +2486,49 @@ components:
       in: cookie
       name: vs_session
   parameters:
-    organizationID: { name: organizationID, in: path, required: true, schema: { type: string, format: uuid } }
-    roleID: { name: roleID, in: path, required: true, schema: { type: string, format: uuid } }
+    organizationID:
+      name: organizationID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    roleID:
+      name: roleID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   schemas:
     Success:
       type: object
-      required: [status, data]
+      required:
+      - status
+      - data
       properties:
         status:
           const: ok
         data:
           type: object
-          required: [service]
+          required:
+          - service
           properties:
             service:
               const: vulnsight-api
     Error:
       type: object
-      required: [status, error]
+      required:
+      - status
+      - error
       properties:
         status:
           const: error
         error:
           type: object
-          required: [code, message]
+          required:
+          - code
+          - message
           properties:
             code:
               type: string

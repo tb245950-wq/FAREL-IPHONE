@@ -1,6 +1,6 @@
 # VulnSight
 
-VulnSight is a finding-focused vulnerability management project. Phase 03 provides authentication, organization-scoped RBAC and a protected portal; Phase 04 adds tenant-scoped assets, targets, offline imports and findings. Phase 05 adds approved asset context, reproducible contextual risk and manual Analyst P1–P4 decisions. Real ML inference remains disabled until the model and feature contract are approved. Active scanning, remediation and verification are outside this scope. See the [Phase 05 report](docs/reviews/PHASE_05_COMPLETION_REPORT.md).
+VulnSight is a finding-focused vulnerability management project. Phase 03 provides authentication, organization-scoped RBAC and a protected portal; Phase 04 adds tenant-scoped assets, targets, offline imports and findings. Phase 05 adds approved asset context, reproducible contextual risk and manual Analyst P1–P4 decisions. Phase 06 adds offline remediation, private evidence, reassessment coverage, verification, closure and reopening. Real ML inference and active scanning remain disabled. See the [Phase 06 decision register](docs/reviews/PHASE_06_DECISION_REGISTER.md).
 
 ## Local startup
 
@@ -16,7 +16,7 @@ docker compose --profile tools run --rm provision
 docker compose up -d --build api worker website portal
 ```
 
-The first provision creates the non-superuser migration/runtime roles. Goose versions 1–9 run as the migration role. The second provision grants narrow runtime table privileges. The API refuses a superuser or schema-owning runtime login. `APP_ORIGIN` must match the portal browser origin; production requires HTTPS. Local mail messages for invitations and reset tokens are written in the API container under `/tmp/vulnsight-mail`; configure and verify real mail delivery before production use.
+The first provision creates the non-superuser migration/runtime roles. Goose versions 1–11 run as the migration role. The second provision grants narrow runtime table privileges. The API refuses a superuser or schema-owning runtime login. `APP_ORIGIN` must match the portal browser origin; production requires HTTPS. Local mail messages for invitations and reset tokens are written in the API container under `/tmp/vulnsight-mail`; configure and verify real mail delivery before production use. Private remediation evidence uses the persistent `evidence_data` volume, never a public static route. The API image includes read-only `./vulnsight-evidence-reconcile` to report missing/orphan files; `--quarantine` moves orphans only with all API writers stopped. No evidence is automatically deleted.
 
 Create the first organization Administrator explicitly after migration using a password file readable only by its owner (mode `0600`); the password is never a CLI argument. For example, with an absolute local password-file path:
 

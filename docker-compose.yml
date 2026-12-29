@@ -48,6 +48,9 @@ services:
       APP_DATABASE_URL: ${APP_DATABASE_URL:?APP_DATABASE_URL is required}
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3001}
       MAIL_DIR: /tmp/vulnsight-mail
+      EVIDENCE_DIR: /var/lib/vulnsight/evidence
+    volumes:
+      - evidence_data:/var/lib/vulnsight/evidence
     ports:
       - "127.0.0.1:${API_PORT:-8083}:8080"
     depends_on:
@@ -169,3 +172,4 @@ volumes:
   postgres_data:
   redis_data:
   ml_models:
+  evidence_data:

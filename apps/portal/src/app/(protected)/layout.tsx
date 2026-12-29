@@ -34,7 +34,7 @@ async function AuthenticatedLayout({ children }: { children: React.ReactNode }) 
       <main className="mx-auto max-w-4xl p-6">
         <section className="space-y-4">
           <h1 className="text-3xl font-semibold">Your portal</h1>
-          <p>Review asset context, contextual risk, and analyst priority decisions below.</p>
+          <p>Review risk, priority, assigned remediation, and offline verification below.</p>
         </section>
         {children}
       </main>

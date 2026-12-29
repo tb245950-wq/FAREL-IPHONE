@@ -142,6 +142,18 @@ func main() {
 				"GRANT UPDATE(criticality,exposure) ON assets TO vulnsight_app",
 			)
 		}
+		var hasPhase06 bool
+		if tx.QueryRow("SELECT to_regclass('public.remediation_task_events') IS NOT NULL").Scan(&hasPhase06) != nil {
+			log.Fatal("Phase 06 schema inspection failed")
+		}
+		if hasPhase06 {
+			grants = append(grants,
+				"GRANT SELECT ON remediation_tasks,remediation_task_events,remediation_submissions,remediation_updates,remediation_evidence,remediation_task_assessment_runs,reassessment_observations,verifications TO vulnsight_app",
+				"GRANT INSERT ON remediation_tasks,remediation_task_events,remediation_submissions,remediation_updates,remediation_evidence,remediation_task_assessment_runs,reassessment_observations,verifications TO vulnsight_app",
+				"GRANT UPDATE(assignee_id,status,version) ON remediation_tasks TO vulnsight_app",
+				"GRANT UPDATE(status) ON findings TO vulnsight_app",
+			)
+		}
 		for _, grant := range grants {
 			if _, err = tx.Exec(grant); err != nil {
 				log.Fatal("runtime grant failed")

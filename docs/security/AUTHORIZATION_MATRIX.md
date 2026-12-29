@@ -1,5 +1,21 @@
 # Phase 03A authorization matrix
 
+## Phase 06 offline workflow (owner approval 2026-12-29)
+
+DEC-P06-01–04 activate the remediation/reassessment/verification keys below. Every operation checks active tenant membership and exact task/finding ownership; Developer and custom-role reads require **current** assignment. All mutations are non-delegable. `remediation.evidence.read` is a new non-delegable key granted only to canonical Security Analyst and Developer, and Developer retrieval additionally requires current task assignment. Administrator and custom roles cannot download private evidence. An Analyst who performed remediation cannot verify that task through another role. Manual P1–P4 Analyst decision qualifies for task assignment without ML.
+
+| Permission | Administrator | Security Analyst | Developer | Custom | Resource condition |
+|---|---|---|---|---|---|
+| remediation.assign | — | ✓ | — | — | Same-tenant finding and active Developer; priority exists; reassignment before submission with reason |
+| remediation.read | — | ✓ | assigned | assigned | Current task assignment for Developer/custom; status/notes/evidence metadata only |
+| remediation.progress.update / remediation.note.add / remediation.evidence.add | — | — | assigned | — | Current assignee; approved transitions or append-only note/private file |
+| remediation.evidence.read | — | ✓ | assigned | — | Exact task and tenant; digest checked before attachment download |
+| reassessment.create / verification.decide | — | ✓ | — | — | Approved offline scope, exact finding/task/latest submission and evidence; no self-verification |
+| reassessment.read | — | ✓ | assigned | assigned | Relevant covered task only |
+| finding.close / finding.reopen | — | ✓ | — | — | All required latest submissions passed / new same-identity occurrence; reason/history |
+
+See [Phase 06 decisions](../reviews/PHASE_06_DECISION_REGISTER.md) and [verification design](../architecture/VERIFICATION_DESIGN.md). FR-065/066 remain unverified; active scanning is disabled.
+
 ## Phase 05 owner-approved additions (2026-12-29)
 
 The owner approved new non-delegable mutations in DEC-P05-03, 05, 07 and 12. They are seeded only for Security Analyst; all require active tenant membership, server-verified finding/asset ownership and an audit record. Reads reuse `target.read`, `finding.read`, `finding.history.read` and `prediction.read`; Developer and custom-role reads remain assigned-resource scoped. Administrator receives no Analyst mutation privilege. These additions do not grant real ML inference while Phase 05H waits for the model team.
@@ -15,7 +31,7 @@ The owner approved new non-delegable mutations in DEC-P05-03, 05, 07 and 12. The
 
 **Status: Phase 03A COMPLETE; Phase 03 authentication and role management implemented.** Source: owner's Phase 03A approval prompt and four attached policy images, received 2026-12-28; reconciled with the controlling Requirements Master XLSX in the project root. This is owner approval only, not lecturer approval or functional verification. The historical proposal in docs/06-security/AUTHORIZATION_MATRIX.md is superseded where it differs.
 
-A = Administrator, S = Security Analyst, D = Developer. ✓ = allowed, — = denied, T = assigned task or required related context, Self = own account. Every tenant operation requires active user, active membership, server-validated organization, permission and resource condition. Every unspecified permission is denied. Phase 03 authentication/role keys, Phase 04 offline operations, and Phase 05 context/risk/manual-priority keys have API routes. Real prediction requests remain unavailable until Phase 05H; Phase 06 remediation/verification keys remain design contracts.
+A = Administrator, S = Security Analyst, D = Developer. ✓ = allowed, — = denied, T = assigned task or required related context, Self = own account. Every tenant operation requires active user, active membership, server-validated organization, permission and resource condition. Every unspecified permission is denied. Phase 03–06 approved offline keys have API routes. Real prediction requests remain unavailable until Phase 05H.
 
 | Permission key / operation | A | S | D | Tenant and resource condition | Requirement |
 |---|---|---|---|---|---|
@@ -57,6 +73,7 @@ A = Administrator, S = Security Analyst, D = Developer. ✓ = allowed, — = den
 | remediation.progress.update | — | — | T | Assigned task; permitted progress fields only | FR-050 |
 | remediation.note.add | — | — | T | Assigned task; note history preserved | FR-051 |
 | remediation.evidence.add | — | — | T | Assigned task and private evidence | FR-052 |
+| remediation.evidence.read | — | ✓ | T | Exact authorized task; custom role denied file bytes | FR-052–053, FR-064 |
 | reassessment.create | — | ✓ | — | Own authorized remediated finding | FR-054–055 |
 | reassessment.read | — | ✓ | T | Developer only relevant assigned-task result | FR-055 |
 | verification.decide | — | ✓ | — | Own authorized finding and evidence/coverage | FR-056 |

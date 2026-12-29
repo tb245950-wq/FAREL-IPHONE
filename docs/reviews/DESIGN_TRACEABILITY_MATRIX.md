@@ -1,5 +1,17 @@
 # Design traceability matrix
 
+## Phase 06 offline workflow addendum (2026-12-29)
+
+The owner approved DEC-P06-01–04 in this conversation; see the [decision register](PHASE_06_DECISION_REGISTER.md). The controlling workbook remains unchanged; implementation and test evidence do not automatically change its FR/TC approval states.
+
+| Requirement | Design/API/database path | Verification focus |
+|---|---|---|
+| FR-049–053 | Priority-gated Analyst assignment/reassignment, Developer progress/notes, private evidence, immutable task/submission/event history | Active assignee, tenant, state/version, file integrity and private download tests |
+| FR-054–055 | Approved offline scope and exact per-task latest-submission coverage/observation on reassessment run | Multi-task coverage, timing, wrong task/target/scope and scanner omission denial |
+| FR-056–058 | Analyst non-self verification, PASSED/FAILED/INSUFFICIENT_EVIDENCE, all-task closure and evidence-backed reopening | Inconclusive/stale/missing coverage, new occurrence, optimistic closure and history tests |
+| FR-064 | Session/membership/permission middleware plus tenant and assigned-resource predicates on every new route | Two synthetic organizations and negative cross-tenant cases |
+| FR-065–066 | Active scanner execution remains disabled | Not verified by offline import; separate sandbox implementation and test evidence needed |
+
 ## Phase 05 backend addendum (2026-12-29)
 
 Owner decisions DEC-P05-01–12 are recorded in the [Phase 05 register](PHASE_05_DECISION_REGISTER.md). This is engineering traceability against the unchanged Requirements Master; FR/TC statuses remain PLANNED/NOT TESTED pending formal acceptance. Actual evidence is in the [Phase 05 test report](../testing/PHASE_05_TEST_REPORT.md).

@@ -29,13 +29,14 @@ type AuthAPI struct {
 	db                 *sql.DB
 	origin             string
 	mailDir            string
+	evidenceDir        string
 	secure             bool
 	loginFailureLimit  int
 	loginWindowMinutes int
 }
 
 func NewAuthAPI(db *sql.DB, origin, mailDir string, secure bool, failureLimit, windowMinutes int) *AuthAPI {
-	return &AuthAPI{db: db, origin: strings.TrimRight(origin, "/"), mailDir: mailDir, secure: secure, loginFailureLimit: failureLimit, loginWindowMinutes: windowMinutes}
+	return &AuthAPI{db: db, origin: strings.TrimRight(origin, "/"), mailDir: mailDir, evidenceDir: os.Getenv("EVIDENCE_DIR"), secure: secure, loginFailureLimit: failureLimit, loginWindowMinutes: windowMinutes}
 }
 
 func (a *AuthAPI) Register(r *gin.Engine) {
@@ -52,6 +53,7 @@ func (a *AuthAPI) Register(r *gin.Engine) {
 	tenant := protected.Group("/organizations/:organizationID")
 	tenant.Use(a.membership)
 	tenant.GET("", a.organization)
+	tenant.GET("/permissions", a.myPermissions)
 	tenant.GET("/members", a.require("member.read"), a.members)
 	tenant.PATCH("/members/:userID", a.require("member.suspend"), a.memberStatus)
 	tenant.POST("/invitations", a.require("member.invite"), a.invite)

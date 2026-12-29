@@ -820,3 +820,20 @@ Migration v8 does not introduce asset criticality/exposure or analyst severity. 
 | `permissions` / `role_permissions` | Non-delegable `asset.context.update`, `finding.context.update`, `finding.severity.update`, `priority.manual` seeded for system Security Analyst | Backend middleware still checks active membership, tenant and object; no Administrator/Developer/custom mutation grant. |
 
 Runtime provisioning grants SELECT/INSERT on new immutable tables, column-limited UPDATE on asset criticality/exposure, and INSERT on predictions for the internal persistence boundary. Runtime owns no table and cannot modify historical evidence or schema. RLS remains disabled; all operational reads and writes must enforce tenant/assignment predicates in the API.
+
+## Phase 06 additive schema (Goose v10–11, owner decision 2026-12-29)
+
+| Relation/column | Purpose and constraints |
+|---|---|
+| `remediation_tasks.status` | Same authoritative column; CHECK additionally permits `under_verification`. Existing `open/in_progress/submitted/done/reopened` are preserved and map to owner logical labels. `version` is optimistic concurrency token. |
+| `remediation_task_events` | Append-only assignment/status history: tenant/task/actor, event type, before/after state and assignee, reason/time. Composite tenant/member FKs. |
+| `remediation_submissions` | Append-only task/tenant/submitting actor/time. Latest row identifies current work and prevents old verification reuse. Composite unique key supports coverage FK. |
+| `remediation_task_assessment_runs.submission_id` | Composite FK to exact task submission, preserving historical nullable rows. New API requires non-null and complete task/run/finding/target link. Junction is append-only. |
+| `reassessment_observations` | Immutable exact task/run/finding/target/submission/result binding; state REMEDIATED/PERSISTENT/INCONCLUSIVE, endpoint, method, vulnerability identifier, procedure, evidence reference/digest, limitations, actor/time. Composite FKs enforce tenant relationship shape; API checks actual adequacy. |
+| `remediation_evidence` v10 fields | Existing append-only row gains nullable legacy-compatible task/actor/storage UUID/filename/type/byte size; new upload fills them. Byte size CHECK 1–10 MiB; storage ID unique. Private filesystem holds bytes and PostgreSQL holds SHA-256. |
+| `verifications.submission_id/observation_id` | Nullable for historical rows; new workflow requires both. API binds latest submission to exact observation, run, result and task, and rejects contributor self-verification. |
+| `permissions` | New `remediation.evidence.read` is non-delegable; only canonical Analyst/Developer grants. |
+
+Migration 1–9 are unchanged. Runtime role has SELECT/INSERT for new append-only relations, column-limited task/finding status UPDATE, and no DDL or ownership. Retention duration and legal holds remain undecided; no delete/purge is implemented. See [Phase 06 design](../architecture/REMEDIATION_DESIGN.md).
+
+Goose v11 additionally binds evidence to the exact update/task, observations to the exact coverage/submission, and verification to the exact observation/task/run/submission through composite tenant FKs. Historical nullable references remain valid; all new API records must populate them.

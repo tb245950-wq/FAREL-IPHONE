@@ -1,5 +1,20 @@
 # Phase 02 database ERD
 
+**Phase 06 delta (Goose v10–11):** task status remains one column; events/submissions are immutable. Each coverage and observation binds one submission and one reassessment run; verification binds that observation. Evidence metadata binds its tenant task, while file bytes stay private in the dedicated volume.
+
+~~~mermaid
+erDiagram
+  findings ||--o{ remediation_tasks : requires
+  remediation_tasks ||--o{ remediation_task_events : history
+  remediation_tasks ||--o{ remediation_submissions : submitted_as
+  remediation_tasks ||--o{ remediation_updates : notes
+  remediation_tasks ||--o{ remediation_evidence : attachments
+  remediation_submissions ||--o{ remediation_task_assessment_runs : covered_by
+  assessment_runs ||--o{ remediation_task_assessment_runs : covers
+  remediation_task_assessment_runs ||--o| reassessment_observations : observed
+  reassessment_observations ||--o{ verifications : supports
+~~~
+
 **Phase 05 delta (Goose v9):** asset context history belongs to the asset and actor; CVSS/exploitability/threat evidence and analyst severity belong to the finding and actor. Risk factor snapshots can reference immutable finding evidence. Prediction and final decision remain separate.
 
 ~~~mermaid

@@ -11,14 +11,15 @@ async function forward(request: Request, { params }: Context) {
     if (value) headers.set(name, value);
   }
   const body = request.method === "GET" ? undefined : await request.arrayBuffer();
-  if (body && body.byteLength > 16 * 1024) return new Response("Request too large", { status: 413 });
+  const evidenceUpload = path.length === 5 && path[2] === "remediation-tasks" && path[4] === "evidence" && request.method === "POST";
+  if (body && body.byteLength > (evidenceUpload ? 11 * 1024 * 1024 : 2 * 1024 * 1024)) return new Response("Request too large", { status: 413 });
   try {
     const base = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8083";
     const upstream = await fetch(base + "/" + path.join("/") + new URL(request.url).search, {
       method: request.method, headers, body, cache: "no-store", redirect: "manual",
     });
     const responseHeaders = new Headers({ "Cache-Control": "no-store" });
-    for (const name of ["content-type", "set-cookie"]) {
+    for (const name of ["content-type", "content-disposition", "x-content-type-options", "set-cookie"]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
