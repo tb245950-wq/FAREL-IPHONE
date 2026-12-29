@@ -45,10 +45,10 @@ func TestUpgradeFromFoundation(t *testing.T) {
 	if err := db.Raw("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'findings'").Scan(&count).Error; err != nil || count != 0 {
 		t.Fatalf("foundation unexpectedly has domain tables: count=%d err=%v", count, err)
 	}
-	if err := goose.UpContext(ctx, sqlDB, "."); err != nil {
+	if err := goose.UpToContext(ctx, sqlDB, ".", 5); err != nil {
 		t.Fatal(err)
 	}
-	if err := goose.UpContext(ctx, sqlDB, "."); err != nil {
+	if err := goose.UpToContext(ctx, sqlDB, ".", 5); err != nil {
 		t.Fatalf("repeat migration failed: %v", err)
 	}
 	version, err = goose.GetDBVersionContext(ctx, sqlDB)

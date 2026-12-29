@@ -20,7 +20,7 @@ import (
 
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	cfg, err := config.Load()
+	cfg, err := config.LoadRuntime()
 	if err != nil {
 		log.Error("invalid configuration", "error", err)
 		os.Exit(1)
@@ -36,11 +36,27 @@ func main() {
 		os.Exit(1)
 	}
 	defer sqlDB.Close()
+	var super, createDB, createRole, bypassRLS, ownsTables, schemaCreate, databaseCreate bool
+	err = sqlDB.QueryRow("SELECT rolsuper,rolcreatedb,rolcreaterole,rolbypassrls FROM pg_roles WHERE rolname=current_user").Scan(&super, &createDB, &createRole, &bypassRLS)
+	if err != nil {
+		log.Error("runtime database role unavailable")
+		os.Exit(1)
+	}
+	err = sqlDB.QueryRow("SELECT EXISTS(SELECT 1 FROM pg_tables WHERE schemaname='public' AND tableowner=current_user)").Scan(&ownsTables)
+	if err == nil {
+		err = sqlDB.QueryRow("SELECT has_schema_privilege(current_user,'public','CREATE'),has_database_privilege(current_user,current_database(),'CREATE')").Scan(&schemaCreate, &databaseCreate)
+	}
+	if err != nil || super || createDB || createRole || bypassRLS || ownsTables || schemaCreate || databaseCreate {
+		log.Error("runtime database role has unsafe privileges")
+		os.Exit(1)
+	}
 
 	gin.SetMode(gin.ReleaseMode)
+	router := httpapi.NewRouter(sqlDB.PingContext, log)
+	httpapi.NewAuthAPI(sqlDB, cfg.Origin, cfg.MailDir, cfg.SecureCookie, cfg.LoginFailureLimit, cfg.LoginWindowMinutes).Register(router)
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewRouter(sqlDB.PingContext, log),
+		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

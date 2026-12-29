@@ -1,5 +1,36 @@
 # Phase 02 database ERD
 
+**Phase 04 delta (Goose v8):** `target_scopes` records creator, approver/revoker, owner/representative evidence, activity and state; `finding_occurrences` stores original source metadata; `finding_annotations` is append-only and belongs to one tenant finding and one member actor. The old diagram below is a Phase 02 snapshot.
+
+~~~mermaid
+erDiagram
+  organization_members ||--o{ target_scopes : creates_or_reviews
+  targets ||--o{ target_scopes : bounds
+  target_scopes ||--o{ assessments : authorizes
+  findings ||--o{ finding_occurrences : observed
+  assessment_results ||--o{ finding_occurrences : supplies
+  findings ||--o{ finding_annotations : annotated
+  organization_members ||--o{ finding_annotations : writes
+~~~
+
+**Phase 03 implementation update:** Goose v6–7 add tenant ownership to custom roles, guards for role grants/assignment, and three auth tables. The original diagram below remains the Phase 02 relationship view; the delta diagram records the migrated Phase 03 additions. The PostgreSQL 17 catalog reports 34 domain tables after v7.
+
+~~~mermaid
+erDiagram
+  organizations o|--o{ roles : owns_custom
+  roles ||--o{ role_permissions : grants
+  permissions ||--o{ role_permissions : catalog
+  organization_members ||--o{ member_roles : receives
+  roles ||--o{ member_roles : assigned
+  users ||--o{ password_resets : requests
+  organizations ||--o{ invitations : invites
+  roles ||--o{ invitations : proposes
+  users o|--o{ auth_audit_events : actor
+  organizations o|--o{ auth_audit_events : context
+~~~
+
+System-defined roles have no organization_id; custom roles require one. A database trigger rejects assigning a foreign or archived custom role. The API additionally checks active membership, permission and last-Administrator safeguards.
+
 **Implemented Phase 02 relationship model: 31 domain tables.** Derived from Goose versions 2–5 and checked against the migrated PostgreSQL 17.12 schema. The full key and column inventory is in [DATA_DICTIONARY](DATA_DICTIONARY.md). Lines show FK direction and optionality; they do not prove workflow coverage or authorization.
 
 ```mermaid

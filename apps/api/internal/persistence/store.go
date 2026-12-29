@@ -34,6 +34,13 @@ func (tx *TenantTx) FindingByID(id string) (Finding, error) {
 	return finding, MapDBError(err)
 }
 
+// AssignedFindingByID restricts a developer's finding context to an assigned task.
+func (tx *TenantTx) AssignedFindingByID(id, assigneeID string) (Finding, error) {
+	var finding Finding
+	err := tx.db.Where("organization_id = ? AND id = ? AND EXISTS (SELECT 1 FROM remediation_tasks t WHERE t.organization_id = findings.organization_id AND t.finding_id = findings.id AND t.assignee_id = ?)", tx.organizationID, id, assigneeID).First(&finding).Error
+	return finding, MapDBError(err)
+}
+
 type DBErrorKind string
 
 const (

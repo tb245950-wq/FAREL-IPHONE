@@ -1,0 +1,7 @@
+# Phase 04 asset and target design
+
+The controlling master FR-019–022 assigns target creation, read, update and archive to Security Analyst. Phase 04 treats assets as the inventory parent required by the existing tenant-safe target FK. Analyst uses existing `target.create`, `target.read`, `target.update`, `target.archive` permissions for the corresponding asset operations; Administrator has no implicit operational write/read access. Developer and custom-role reads require an assigned remediation task linked through finding, target and asset. Each route validates active membership and binds SQL by organization.
+
+Assets retain name, kind, status and system metadata; criticality/exposure are deferred to Phase 05. Creation and name/kind update require bounded nonempty text. Archive changes status to `archived` and preserves history; it is denied while a nonarchived target depends on the asset. Targets require a same-organization active asset, bounded name and an absolute HTTP(S) base URL without userinfo. Creation starts `draft`; approved scope may make it `authorized`. Updates use an explicit name/base URL allowlist and optimistic version. Base URL cannot change while approved scopes exist. Archive requires scopes revoked or expired and retains target/assessment/finding records. No target registration launches a scanner.
+
+Every mutation writes an append-only tenant audit event in the same transaction. Foreign UUID or nested resource lookups return 404 without disclosing another tenant. No database purge or unrestricted PATCH is exposed.

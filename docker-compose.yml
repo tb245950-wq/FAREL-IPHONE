@@ -45,7 +45,9 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       PORT: "8080"
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      APP_DATABASE_URL: ${APP_DATABASE_URL:?APP_DATABASE_URL is required}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3001}
+      MAIL_DIR: /tmp/vulnsight-mail
     ports:
       - "127.0.0.1:${API_PORT:-8083}:8080"
     depends_on:
@@ -69,7 +71,24 @@ services:
     image: vulnsight-api:${VULNSIGHT_IMAGE_TAG:-local}
     command: ["./vulnsight-migrate"]
     environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?MIGRATION_DATABASE_URL is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  provision:
+    profiles: ["tools"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    image: vulnsight-api:${VULNSIGHT_IMAGE_TAG:-local}
+    command: ["./vulnsight-provision"]
+    environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?MIGRATION_DB_PASSWORD is required}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,0 +1,9 @@
+# Phase 03A owner approval and reconciliation
+
+**Gate: COMPLETE for design on 2026-12-28.** The controlling Requirements Master is the XLSX dated November 26, 2026 supplied in the project root. FR-011 describes role management separately from FR-012 role assignment. The owner's final authorization prompt resolved the conflict by approving three immutable system-defined roles plus organization-owned custom roles; FR-011 and FR-012 were not edited. A later owner message in this conversation limited custom-role grants to **operational read permissions, always scoped to tenant and assigned tasks**. These decisions supersede the earlier three-fixed-role proposal.
+
+**Approval source and date:** project owner's Phase 03A approval prompt, four attached policy images, “PHASE 03A FINAL AUTHORIZATION DECISION” prompt, and the read-only delegation follow-up, all received 2026-12-28 in this conversation. This is owner design approval, not a lecturer signature, functional FR verification, or acceptance of the Requirements Master test cases.
+
+Administrator is organization-scoped, manages membership and custom-role lifecycle, cannot modify protected system roles or the permission catalog, cannot change own effective grants, and cannot remove the last active Administrator. Security Analyst and Developer retain distinct canonical scopes. Only seven specified operational read keys may be delegated to custom roles, and every such read is bounded by tenant and assignment. All other permissions deny by default. The exact operation-level rules and test cases are in [the authorization matrix](../security/AUTHORIZATION_MATRIX.md), with authentication policy in [AUTHENTICATION_POLICY](../security/AUTHENTICATION_POLICY.md).
+
+Phase 03B implementation proceeded after this design gate. Its actual tests and limits are recorded separately in the [Phase 03 completion report](PHASE_03_COMPLETION_REPORT.md). No FR/TC status was changed in the master.

@@ -1,6 +1,8 @@
 # VulnSight engineering roadmap
 
-**Phase 00: READY_FOR_REVIEW. Phase 01 and 01.1: COMPLETE for foundation scope. Phase 02A/02B: COMPLETE for database scope. Phase 03 onward: NOT_STARTED.** This plan follows the requested phase order and [audit](audit/REPOSITORY_AUDIT.md). The controlling master is the November 26, 2026 XLSX; FR priorities and `PLANNED` status remain unchanged.
+**Phase 04 gate, 2026-12-28:** Owner decisions DEC-P04-01–10 resolved the design blockers. Phase 04A is complete and the offline core API implementation and isolated checks are recorded in the [Phase 04 completion review](reviews/PHASE_04_COMPLETION_REPORT.md). FR-065/066 sandbox execution remains a release blocker for active scanning.
+
+**Current status, 2026-12-28:** Phase 01 and Phase 02 database scope and Phase 03 foundation are complete. Phase 04 implements asset/target records, approved offline scopes and assessments, bounded Nuclei JSONL/ZAP JSON import, findings and history. Functional FR/TC statuses in the controlling XLSX remain unchanged pending formal acceptance.
 
 | Phase | Proposed deliverable and verification gate | Dependency |
 |---|---|---|
@@ -17,8 +19,6 @@
 | 10 QA/security | Full asset→finding→decision→remediation→verification workflow, tenant/role/constraint/contract tests, Docker smoke and dependency review. | Integrated application. |
 | 11 Release docs | Architecture, ERD, OpenAPI, installation, user and ML integration guides, test/security evidence and limitations; no production claim without evidence/approval. | Completed test evidence and owner review. |
 
-## Immediate approval gate
+## Next gate
 
-Phase 00 documentation was integrated on the isolated feature branch by cherry-picking `e9a1ca9`. The owner selected the later XLSX and authorized Phase 02A/02B. The 31-table schema, Goose versions 2–5 and isolated PostgreSQL 17.12 verification are documented in the [Phase 02 completion report](reviews/PHASE_02_COMPLETION_REPORT.md). Phase 03 requires a separate instruction, active membership/role/object authorization, and least-privilege DB role design. AI/ML data generation, training, evaluation and artifact creation remain with that team.
-
-No push, merge, GitHub Issue, public deployment or destructive action against existing data was performed in Phase 02.
+Phase 05 may begin only after its own risk/ML design gate. Reconcile asset criticality/exposure with FR-037 and the ML feature contract. FR-065/066 sandbox controls remain a release blocker for active assessment; no scanning or ML change is authorized by this roadmap.

@@ -1,5 +1,9 @@
 # Phase 02 PostgreSQL data dictionary
 
+**Phase 04 note:** Goose v8 additions are recorded in the delta at the end. The original table inventory is a version 5 snapshot; current isolated PostgreSQL 17 has 35 domain tables.
+
+**Phase 03 implementation update:** The Phase 02 inventory below describes Goose 1–5. Goose v6–7 add the columns/tables listed in the Phase 03 delta section at the end of this document. PostgreSQL 17 catalog inspection of a fresh v7 migration reports 34 domain tables. See [schema impact](PHASE_03_RBAC_SCHEMA_IMPACT.md).
+
 **Implemented candidate schema on PostgreSQL 17.12.** Generated from `pg_catalog` after Goose versions 1–5 on an isolated synthetic database. SQL migrations are authoritative; GORM AutoMigrate is not used. All 31 domain tables are listed. FR references are design traceability to the controlling 2026-11-26 XLSX; FRs remain `PLANNED`.
 
 Every table uses non-destructive lifecycle handling. Foreign keys are restrictive unless a constraint below says otherwise; there is no automatic retention purge. Tenant-scope relationships are composite where required. Permission, evidence adequacy, finding normalization, and closure transitions still require application checks. PostgreSQL indexes that back PK/UNIQUE are listed alongside explicit query indexes.
@@ -766,3 +770,35 @@ Constraints:
 Indexes: `outbox_events_pkey`, `outbox_pending_idx`.
 
 Lifecycle/deletion/transaction: No cascade deletion; changes require a tenant/actor-aware transaction and authorization when exposed by future APIs. Retention duration and legal holds remain owner decisions.
+
+## Phase 03 delta — Goose v6–7
+
+This section supplements the Phase 02 inventory above; the old per-table column lists remain an exact version 5 snapshot. PostgreSQL 17 catalog inspection on a fresh v7 database confirmed these added columns and tables.
+
+| Existing table | Added columns / changed constraints | Enforcement |
+|---|---|---|
+| roles | organization_id UUID nullable FK organizations; description TEXT NOT NULL; system_defined BOOLEAN NOT NULL; status TEXT NOT NULL ACTIVE/ARCHIVED; global name UNIQUE replaced by system lower(name) and custom (organization_id, lower(name)) unique indexes | Scope check requires system role to have no organization and custom role to have one. v7 trigger blocks system-role INSERT/UPDATE/DELETE and custom-role DELETE/scope changes. |
+| permissions | delegable BOOLEAN NOT NULL DEFAULT false | System-controlled catalogue. Only seven read keys are seeded delegable. Runtime role has SELECT only. |
+| role_permissions | No column change | Trigger rejects system-role grant changes and non-delegable/archived custom grants. |
+| member_roles | No column change | Trigger rejects cross-organization or archived custom role assignment. API protects self-change and last active Administrator. |
+| sessions | last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now() | API enforces 30-minute idle and eight-hour absolute expiry. |
+| audit_logs | details JSONB NOT NULL DEFAULT empty object | Existing append-only trigger preserves structured role-change history. |
+
+| New table | Columns | Key constraints / indexes |
+|---|---|---|
+| password_resets | id UUID PK; user_id UUID FK users; token_hash TEXT; expires_at TIMESTAMPTZ; consumed_at TIMESTAMPTZ nullable; created_at TIMESTAMPTZ | token_hash UNIQUE; one-time consumption is an atomic conditional UPDATE. |
+| invitations | id UUID PK; organization_id UUID FK organizations; email TEXT; role_id UUID FK roles; inviter_id UUID; token_hash TEXT; expires_at TIMESTAMPTZ; accepted_at TIMESTAMPTZ nullable; created_at TIMESTAMPTZ | Composite FK (organization_id, inviter_id) to membership; token_hash UNIQUE. API checks role ownership/status and inviter authority at acceptance. |
+| auth_audit_events | id UUID PK; organization_id UUID nullable FK organizations; user_id UUID nullable FK users; action TEXT; outcome TEXT; email_digest TEXT nullable; source_digest TEXT nullable; occurred_at TIMESTAMPTZ | Append-only trigger; failure indexes on email/source digests and time; outcomes success/denied/failure. No plaintext token, password or email in failed-login audit. |
+
+These three new tables make 34 domain tables at v7; Goose's version table is separate. Runtime role DML grants are limited to auth and role-management tables. RLS remains disabled pending a separate fully tested policy rollout.
+
+## Phase 04 delta — Goose v8
+
+| Table | Added columns or table definition | Constraints and use |
+|---|---|---|
+| `target_scopes` | `activity` (offline_import only), `status` (DRAFT/APPROVED/REVOKED; EXPIRED derived from time), `authorizing_party`, `created_by`, `approved_by/approved_at`, `revoked_by/revoked_at` | Same-organization membership FKs for actors; approved/revoked row needs evidence, authorizing party, creator, different approver and approval time. API additionally checks current validity, active membership, role and target boundary. |
+| `finding_occurrences` | `source_tool`, `source_vulnerability_id`, `source_endpoint`, `source_method`, `source_location`, `original_severity`, `original_description`, `original_cvss`, `original_cve`, `original_cwe`, `source_evidence` | Original scanner fields are append-only under existing occurrence trigger. Runtime application role cannot UPDATE them. Phase 02 occurrences remain valid with nullable source fields. |
+| `finding_annotations` | `id` UUID PK, `organization_id`, `finding_id`, `actor_id`, `note`, `description`, `created_at` | Tenant composite FKs to finding and member, nonempty note/description check, (tenant,finding,time) index and immutable UPDATE/DELETE trigger. Analyst interpretation is separate from scanner source. |
+| `permissions` / `role_permissions` | `scope.approve` and `scope.revoke` non-delegable keys on protected Administrator system role | Migration role seeds these grants. Runtime cannot modify catalog or system grants. |
+
+Migration v8 does not introduce asset criticality/exposure or analyst severity. Those remain Phase 05 design work. The runtime role is provisioned after migration with narrow operational table/column grants; RLS remains disabled. PostgreSQL constraints alone do not validate owner evidence or authorize a request.

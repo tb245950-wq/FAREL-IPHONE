@@ -32,3 +32,28 @@ func TestLoad(t *testing.T) {
 		})
 	}
 }
+
+func TestRuntimeLoginPolicy(t *testing.T) {
+	t.Setenv("APP_DATABASE_URL", "postgres://app:synthetic@localhost:5432/test")
+	t.Setenv("APP_ORIGIN", "http://localhost:3001")
+	t.Setenv("APP_ENV", "development")
+	t.Setenv("AUTH_LOGIN_FAILURE_LIMIT", "7")
+	t.Setenv("AUTH_LOGIN_WINDOW_MINUTES", "20")
+	cfg, err := LoadRuntime()
+	if err != nil || cfg.LoginFailureLimit != 7 || cfg.LoginWindowMinutes != 20 {
+		t.Fatalf("runtime login policy: %+v, %v", cfg, err)
+	}
+	t.Setenv("AUTH_LOGIN_FAILURE_LIMIT", "0")
+	if _, err := LoadRuntime(); err == nil {
+		t.Fatal("invalid login limit accepted")
+	}
+	t.Setenv("AUTH_LOGIN_FAILURE_LIMIT", "5")
+	t.Setenv("APP_ENV", "production")
+	if _, err := LoadRuntime(); err == nil {
+		t.Fatal("production HTTP origin accepted")
+	}
+	t.Setenv("APP_ORIGIN", "https://portal.example.test")
+	if cfg, err := LoadRuntime(); err != nil || !cfg.SecureCookie {
+		t.Fatal("HTTPS origin did not enable secure cookies")
+	}
+}

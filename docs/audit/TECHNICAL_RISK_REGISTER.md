@@ -1,5 +1,22 @@
 # Phase 00 technical risk register
 
+## Phase 04 implementation update (2026-12-28)
+
+The owner resolved Phase 04A choices in [DEC-P04-01–10](../reviews/PHASE_04_DECISION_REGISTER.md). Two-tenant PostgreSQL 17 tests exercise offline scope approval, tenant and assignment checks, bounded Nuclei/ZAP import, conservative identity, occurrence deduplication, immutable scanner data, runtime DDL denial and Phase 03 regression. The existing risk rows below are historical snapshots. Residual risk: the API stores an authorization evidence reference and reviewer action, but cannot independently prove the asset owner's legal authority; production review must verify that reference. The parser supports documented synthetic format subsets only and needs validation with authorized real-world exports before wider compatibility is claimed. FR-065/066 sandbox isolation and active scanning remain unimplemented release blockers. Raw import artifacts are not retained by the API; operators must preserve originals separately under an approved retention policy. See the [Phase 04 test report](../testing/PHASE_04_TEST_REPORT.md).
+
+## Phase 03 implementation update (2026-12-28)
+
+The Phase 00 and Phase 03A rows below are historical snapshots. `R01` is reduced for the implemented auth/RBAC endpoints by passing two-tenant integration tests and a non-superuser runtime role; future business endpoints still require resource-level authorization tests before exposure. `R02` includes Goose v6–7 on isolated PostgreSQL 17 and a fresh provision/migration path; shared-data upgrades remain untested. `R11` now has Phase 03 API and portal smoke evidence, but no end-to-end business workflow. Residual risks: local file mail is not real email delivery, audit retention is undecided, source-based login throttling can affect shared-address users, and RLS is intentionally off. Host Turbopack build remains sandbox-blocked; the Docker production image build passed. See [test evidence](../testing/PHASE_03_TEST_REPORT.md).
+
+
+## Phase 03A owner approval update (2026-12-28)
+
+The owner approved role boundaries and authentication policy, narrowing the earlier decision gap. FR-011 still requires a distinct role-management meaning under three predefined roles; the current global grants cannot be safely edited by a tenant Administrator. R01 remains Critical until enforcement and tenant tests pass. No runtime DB privilege or authentication control was implemented. See [approval reconciliation](../reviews/PHASE_03A_APPROVAL.md).
+
+## Phase 03A update (2026-12-28)
+
+`R01` remains Critical: Phase 03A found no implemented auth, active-membership or RBAC middleware, and the local grant matrix is only proposed. `R09` is narrowed by direct review of the locally supplied November 26 XLSX, but authorization decisions remain open. The API and Goose service still share the database initializer credential, which is a PostgreSQL superuser in the Compose image; runtime least privilege is unverified. Existing `audit_logs` cannot represent all global or unknown-account login events. See [Phase 03 status](../reviews/PHASE_03_COMPLETION_REPORT.md). No security control was marked implemented by this review.
+
 **Status: OPEN.** Rankings are engineering triage, not measured incident likelihood. Evidence is static unless explicitly stated. Owners below are proposed functional owners, not assigned people.
 
 | ID / level | Risk and evidence | Consequence | Proposed treatment / verification | Owner |

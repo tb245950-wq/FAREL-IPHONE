@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VulnSight API
   version: 0.1.0
-  description: Phase 01 foundation endpoints only. No business API or authorization contract is implemented.
+  description: Phase 03 authentication and Phase 04 offline asset, target, scope, assessment and finding APIs. Browser mutations require APP_ORIGIN in Origin; opaque session cookie is HttpOnly. Active scanning and later ML/remediation workflows remain unimplemented.
 servers:
   - url: http://127.0.0.1:8083
     description: Local Docker Compose host binding
@@ -35,7 +35,940 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /auth/login:
+    post:
+      summary: Start an eight-hour maximum session
+      description: Generic credential failure; default five failures per 15 minutes are rate limited by account and source; thresholds are configurable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '200': { description: Session cookie set }
+        '401': { description: Invalid credentials }
+        '429': { description: Rate limited }
+  /auth/logout:
+    post:
+      security: [{ cookieAuth: [] }]
+      summary: Revoke current session and clear cookie
+      responses:
+        '200': { description: Session revoked }
+        '401': { description: Authentication required }
+  /auth/me:
+    get:
+      security: [{ cookieAuth: [] }]
+      summary: Current user and active organizations
+      responses:
+        '200': { description: User ID, email and active organization summaries; never password hash }
+        '401': { description: Missing, expired or revoked session }
+  /auth/password:
+    post:
+      security: [{ cookieAuth: [] }]
+      summary: Change own password and revoke sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string, format: password }
+                newPassword: { type: string, format: password, minLength: 15 }
+      responses:
+        '200': { description: Password changed; sessions revoked }
+        '401': { description: Invalid current credentials }
+  /auth/recovery:
+    post:
+      summary: Request a password reset through the configured local test mail transport
+      responses:
+        '200': { description: Generic response for known and unknown accounts }
+  /auth/reset:
+    post:
+      summary: Consume a 15-minute single-use reset token
+      responses:
+        '200': { description: Password reset and sessions revoked }
+        '400': { description: Invalid or expired token }
+  /auth/invitations/accept:
+    post:
+      summary: Consume a 24-hour single-use invitation
+      description: Existing users must also have an active session for the invited account.
+      responses:
+        '200': { description: Membership and role added }
+        '400': { description: Invalid or expired invitation }
+        '401': { description: Existing user must sign in }
+  /organizations/{organizationID}:
+    get:
+      security: [{ cookieAuth: [] }]
+      summary: Read an active member's organization
+      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      responses:
+        '200': { description: Organization ID and name }
+        '404': { description: No active membership or organization }
+  /organizations/{organizationID}/members:
+    get:
+      security: [{ cookieAuth: [] }]
+      summary: Administrator lists organization members
+      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      responses:
+        '200': { description: Member IDs, email and active status }
+        '403': { description: Permission denied }
+  /organizations/{organizationID}/members/{userID}:
+    patch:
+      security: [{ cookieAuth: [] }]
+      summary: Administrator suspends or reactivates an organization membership
+      parameters:
+        - { $ref: '#/components/parameters/organizationID' }
+        - { name: userID, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Membership status changed }
+        '409': { description: Last active Administrator protected }
+  /organizations/{organizationID}/invitations:
+    post:
+      security: [{ cookieAuth: [] }]
+      summary: Administrator invites an email to an available role in this organization
+      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      responses:
+        '201': { description: Local test mail transport accepted invitation }
+        '403': { description: Permission denied }
+  /organizations/{organizationID}/roles:
+    get:
+      security: [{ cookieAuth: [] }]
+      summary: List system roles and organization-owned custom roles
+      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      responses:
+        '200': { description: Available role summaries }
+    post:
+      security: [{ cookieAuth: [] }]
+      summary: Create an organization-owned custom role
+      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      responses:
+        '201': { description: Custom role ID }
+        '403': { description: Permission denied }
+  /organizations/{organizationID}/roles/history:
+    get:
+      security: [{ cookieAuth: [] }]
+      summary: Read recent append-only role events for this organization
+      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      responses:
+        '200': { description: Up to 100 recent events }
+  /organizations/{organizationID}/roles/{roleID}:
+    get:
+      security: [{ cookieAuth: [] }]
+      summary: Role details and grants
+      parameters: [{ $ref: '#/components/parameters/organizationID' }, { $ref: '#/components/parameters/roleID' }]
+      responses:
+        '200': { description: Role details }
+        '404': { description: Role not available in organization }
+    patch:
+      security: [{ cookieAuth: [] }]
+      summary: Update custom role name and description
+      parameters: [{ $ref: '#/components/parameters/organizationID' }, { $ref: '#/components/parameters/roleID' }]
+      responses:
+        '200': { description: Role updated }
+        '404': { description: System or foreign role cannot be updated }
+  /organizations/{organizationID}/roles/{roleID}/permissions:
+    put:
+      security: [{ cookieAuth: [] }]
+      summary: Replace custom role grants with approved read-only assigned-task keys
+      parameters: [{ $ref: '#/components/parameters/organizationID' }, { $ref: '#/components/parameters/roleID' }]
+      responses:
+        '200': { description: Grants replaced }
+        '403': { description: Non-delegable grant or own effective privilege change }
+  /organizations/{organizationID}/roles/{roleID}/archive:
+    post:
+      security: [{ cookieAuth: [] }]
+      summary: Archive unused custom role
+      parameters: [{ $ref: '#/components/parameters/organizationID' }, { $ref: '#/components/parameters/roleID' }]
+      responses:
+        '200': { description: Role archived }
+        '409': { description: Active assignments must be revoked first }
+  /organizations/{organizationID}/role-assignments:
+    get:
+      security: [{ cookieAuth: [] }]
+      summary: Administrator lists organization role assignments
+      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      responses:
+        '200': { description: Member and role IDs }
+    post:
+      security: [{ cookieAuth: [] }]
+      summary: Assign an available role to an active organization member
+      parameters: [{ $ref: '#/components/parameters/organizationID' }]
+      responses:
+        '200': { description: Assignment present }
+        '403': { description: Self-change or unauthorized role }
+  /organizations/{organizationID}/role-assignments/{userID}/{roleID}:
+    delete:
+      security: [{ cookieAuth: [] }]
+      summary: Revoke an organization role assignment
+      parameters:
+        - { $ref: '#/components/parameters/organizationID' }
+        - { $ref: '#/components/parameters/roleID' }
+        - { name: userID, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Assignment revoked }
+        '409': { description: Last active Administrator protected }
+  /organizations/{organizationID}/assets:
+    get:
+      security: &id001
+      - cookieAuth: []
+      summary: List tenant assets; assigned-work filter for Developer/custom roles
+      parameters:
+      - &id002
+        $ref: '#/components/parameters/organizationID'
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+    post:
+      security: *id001
+      summary: Analyst creates tenant asset
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - name
+              - kind
+              properties:
+                name:
+                  type: string
+                  maxLength: 200
+                kind:
+                  type: string
+                  maxLength: 80
+      responses:
+        '201':
+          description: Asset ID
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/assets/{assetID}:
+    get:
+      security: *id001
+      summary: Read authorized asset
+      parameters:
+      - *id002
+      - name: assetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+    patch:
+      security: *id001
+      summary: Analyst updates asset name or kind
+      parameters:
+      - *id002
+      - name: assetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties:
+                name:
+                  type: string
+                  maxLength: 200
+                kind:
+                  type: string
+                  maxLength: 80
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/assets/{assetID}/archive:
+    post:
+      security: *id001
+      summary: Analyst archives asset after dependent targets
+      parameters:
+      - *id002
+      - name: assetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/targets:
+    get:
+      security: *id001
+      summary: List tenant targets; assigned-work filter for Developer/custom roles
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+    post:
+      security: *id001
+      summary: Analyst creates draft target under active tenant asset
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - assetID
+              - name
+              - baseURL
+              properties:
+                assetID:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                  maxLength: 200
+                baseURL:
+                  type: string
+                  format: uri
+      responses:
+        '201':
+          description: Target ID
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/targets/{targetID}:
+    get:
+      security: *id001
+      summary: Read authorized target
+      parameters:
+      - *id002
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+    patch:
+      security: *id001
+      summary: Analyst updates target name/base URL using optimistic version
+      parameters:
+      - *id002
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - version
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                name:
+                  type: string
+                  maxLength: 200
+                baseURL:
+                  type: string
+                  format: uri
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/targets/{targetID}/archive:
+    post:
+      security: *id001
+      summary: Analyst archives target after approved scopes end
+      parameters:
+      - *id002
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/targets/{targetID}/scopes:
+    get:
+      security: *id001
+      summary: Analyst or scope approver lists scope evidence and lifecycle
+      parameters:
+      - *id002
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+    post:
+      security: *id001
+      summary: Analyst drafts offline-import scope
+      parameters:
+      - *id002
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - boundaryURL
+              - authorizationRef
+              - authorizingParty
+              - validFrom
+              - validUntil
+              properties:
+                boundaryURL:
+                  type: string
+                  format: uri
+                authorizationRef:
+                  type: string
+                  maxLength: 200
+                authorizingParty:
+                  type: string
+                  maxLength: 200
+                validFrom:
+                  type: string
+                  format: date-time
+                validUntil:
+                  type: string
+                  format: date-time
+      responses:
+        '201':
+          description: Draft scope ID
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/targets/{targetID}/scopes/{scopeID}/approve:
+    post:
+      security: *id001
+      summary: Different organization Administrator approves owner-backed draft scope
+      parameters:
+      - *id002
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scopeID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/targets/{targetID}/scopes/{scopeID}/revoke:
+    post:
+      security: *id001
+      summary: Organization Administrator revokes approved scope
+      parameters:
+      - *id002
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scopeID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/targets/{targetID}/assessments:
+    get:
+      security: *id001
+      summary: Analyst views assessment history for target
+      parameters:
+      - *id002
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/assessments:
+    get:
+      security: *id001
+      summary: Analyst lists tenant assessments
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+    post:
+      security: *id001
+      summary: Analyst creates draft assessment for current approved scope
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - targetID
+              - scopeID
+              properties:
+                targetID:
+                  type: string
+                  format: uuid
+                scopeID:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Assessment ID
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/assessments/{assessmentID}:
+    get:
+      security: *id001
+      summary: Analyst reads assessment detail
+      parameters:
+      - *id002
+      - name: assessmentID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/assessments/{assessmentID}/runs:
+    get:
+      security: *id001
+      summary: Analyst lists offline assessment runs
+      parameters:
+      - *id002
+      - name: assessmentID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/assessments/{assessmentID}/history:
+    get:
+      security: *id001
+      summary: Analyst reads append-only assessment audit history
+      parameters:
+      - *id002
+      - name: assessmentID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/assessments/{assessmentID}/cancel:
+    post:
+      security: *id001
+      summary: Analyst cancels draft assessment
+      parameters:
+      - *id002
+      - name: assessmentID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/assessments/{assessmentID}/import:
+    post:
+      security: *id001
+      summary: Analyst atomically imports a bounded offline Nuclei JSONL or ZAP Traditional JSON report
+      parameters:
+      - *id002
+      - name: assessmentID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - format
+              - artifactRef
+              - report
+              properties:
+                format:
+                  type: string
+                  enum:
+                  - nuclei-jsonl
+                  - zap-traditional-json
+                sourceVersion:
+                  type: string
+                  maxLength: 80
+                artifactRef:
+                  type: string
+                  maxLength: 200
+                report:
+                  type: string
+                  maxLength: 1048576
+      responses:
+        '201':
+          description: Import run, result and occurrence count; repeated identical report returns 200
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/findings:
+    get:
+      security: *id001
+      summary: Search/filter tenant or assigned findings with page, limit and allowlisted sort
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/findings/{findingID}:
+    get:
+      security: *id001
+      summary: Read authorized finding detail with redacted URL query
+      parameters:
+      - *id002
+      - name: findingID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/findings/{findingID}/occurrences:
+    get:
+      security: *id001
+      summary: Read occurrence provenance; raw source content only for Analyst
+      parameters:
+      - *id002
+      - name: findingID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/findings/{findingID}/history:
+    get:
+      security: *id001
+      summary: Read finding status and annotation history
+      parameters:
+      - *id002
+      - name: findingID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Operation completed
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
+  /organizations/{organizationID}/findings/{findingID}/analysis:
+    patch:
+      security: *id001
+      summary: Analyst appends note or description; scanner fields immutable
+      parameters:
+      - *id002
+      - name: findingID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties:
+                note:
+                  type: string
+                  maxLength: 4000
+                description:
+                  type: string
+                  maxLength: 8000
+      responses:
+        '201':
+          description: Analyst annotation ID
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Permission or scope denied
+        '404':
+          description: Tenant resource not found
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: vs_session
+  parameters:
+    organizationID: { name: organizationID, in: path, required: true, schema: { type: string, format: uuid } }
+    roleID: { name: roleID, in: path, required: true, schema: { type: string, format: uuid } }
   schemas:
     Success:
       type: object
@@ -60,6 +993,6 @@ components:
           required: [code, message]
           properties:
             code:
-              const: DATABASE_UNAVAILABLE
+              type: string
             message:
               type: string

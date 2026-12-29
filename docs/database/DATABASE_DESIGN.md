@@ -1,5 +1,9 @@
 # Phase 02 database design
 
+**Phase 04 implementation delta:** Goose v8 extends scope authorization, immutable occurrence provenance and separate analyst annotations. It preserves migrations 1–7 and brings the isolated PostgreSQL 17 catalog to 35 domain tables. See the [dictionary](DATA_DICTIONARY.md) and [Phase 04 completion report](../reviews/PHASE_04_COMPLETION_REPORT.md). The original Phase 02 analysis below is historical.
+
+**Phase 03 implementation update:** retain three immutable canonical system roles and support organization-owned custom roles through Goose v6–7. [Schema impact](PHASE_03_RBAC_SCHEMA_IMPACT.md) and the Phase 03 delta in [data dictionary](DATA_DICTIONARY.md) describe the new schema. The Phase 02 text below remains historical for versions 1–5.
+
 **Implemented schema for Phase 02 review:** 31 domain tables in PostgreSQL 17.12, plus Goose's `goose_db_version`. SQL migrations `00002`–`00005` are authoritative; [DATA_DICTIONARY](DATA_DICTIONARY.md) lists every column, type, nullability, default, PK, FK, UNIQUE, CHECK, index, FR reference and lifecycle rule from the migrated database. The [ERD](ERD.md) shows relationships and the [constraint matrix](CONSTRAINT_MATRIX.md) distinguishes database enforcement from application checks. Functional FRs remain `PLANNED` until their APIs and acceptance tests are implemented.
 
 The controlling baseline is the XLSX Requirements & Traceability Master modified 2026-11-26, Drive ID `1pYF9rwT7G2uxjzez5TAR1n542U-ursnB`. Its title and 66 FR rows were verified; the older native Sheet yielded equivalent extracted text in Phase 01.1. [Decision register](DATABASE_DECISION_REGISTER.md) records owner directions and deferred policy choices.
@@ -12,7 +16,7 @@ The original, untracked 29-table proposal could not represent an asset independe
 
 - Shared database/shared schema. Every operational relationship uses `organization_id`; composite keys protect tenant and target/finding binding. Global `users`, `sessions`, role/permission catalogue and `ml_models` need separate access controls.
 - PostgreSQL FKs and checks do not establish an active membership or permission. API queries must derive the selected organization from an authenticated member, bind it to every query and object, and reject wrong roles. `Store.InTenantTransaction` exposes a tenant-scoped read convention and maps PostgreSQL constraint errors; no generic CRUD or domain API was added.
-- RLS is not enabled. Before enabling it, create separate migration and non-owner runtime roles without `BYPASSRLS`, define least privileges and transaction-local tenant context, verify pool reuse and no-context behavior, and test all policies. The current Compose credential is still a database owner-level development credential; this remains a deployment risk.
+- RLS is not enabled. Before enabling it, create separate migration and non-owner runtime roles without `BYPASSRLS`, define least privileges and transaction-local tenant context, verify pool reuse and no-context behavior, and test all policies. Phase 03 now provides a non-owner runtime credential and separate migration/bootstrap roles; see the Phase 03 database privilege document.
 
 ## Workflow integrity
 

@@ -1,0 +1,31 @@
+# Phase 04A design reconciliation
+
+
+**Owner resolution, 2026-12-28:** DEC-P04-01–10 in [the Phase 04 decision register](PHASE_04_DECISION_REGISTER.md) resolve the former blocker list below. The owner explicitly added tenant-scoped, non-delegable Administrator scope approval/revocation as a governance action; it does not grant assessment execution or Analyst mutation. Exact fingerprint v1, scope lifecycle and parser subsets are fixed in the Phase 04 architecture documents. Historical conflict text below is retained as the pre-decision record. FR-065/066 remain unverified because no scanner sandbox is implemented.
+**Date:** 2026-12-28. **Gate: COMPLETE for design after owner decisions.** This review read the controlling local Requirements Master XLSX dated November 26, 2026, `docs/HANDOVER.md`, the Phase 03 completion report, Goose migrations 1–7, current API/portal, database design and dictionary, Phase 03 authorization matrix, and proposed normalization/security documents. The checkout was `main` at `37987097f13e0e14f2857c333d83a38152a6ba05`; Phase 03 changes and the supplied XLSX were preserved. The table and blocker list below record the historical pre-decision review; subsequent implementation is in the Phase 04 completion report.
+
+## Requirement and schema reconciliation
+
+| Requirement | Master wording and state | Existing foundation | Phase 04A result |
+|---|---|---|---|
+| FR-019–022 | Analyst creates/reads/updates/archives targets; PLANNED | `assets` and `targets` are tenant keyed; target status draft/authorized/archived | Target CRUD can use existing tables, but asset criticality/exposure classes requested by Phase 04 have no approved vocabulary or columns. |
+| FR-023–026 | Analyst creates assessment; reads status, detail and target history; PLANNED | `assessments` requires same-tenant target and `scope_id`; runs store source/status/times | No approved API workflow or authority for creating/verifying a `target_scopes` authorization record. Active scanning must remain disabled. |
+| FR-027–035 | Import supported results, normalize/read/search/filter/update/history; PLANNED | Results, definitions, findings, occurrences, references and history tables exist | Import schema/format and identity rules below are unresolved; finding editable fields/lifecycle transitions are unspecified. |
+| FR-064 | Tenant data isolation; PLANNED | Phase 03 active membership/permission middleware and assigned-finding query convention | Every future resource path must bind organization, membership and assignment; composite FKs alone cannot authorize reads. |
+| FR-065–066 | Controlled isolated sandbox and separation from public/production; PLANNED | Scanning disabled in configuration; no sandbox executor | Offline import can be designed separately; FR-065/066 cannot be verified or released until isolated execution controls exist. |
+
+The master mentions exposure and asset criticality under **FR-037 risk factors**, outside Phase 04 and without enum values. It does not specify Nuclei or OWASP ZAP export variants, a maximum report size, canonical URL/query-parameter handling, or editable finding attributes. The local `FINDING_NORMALIZATION.md` explicitly marks its fingerprint algorithm PROPOSED and forbids automatic ambiguous merges. The Phase 02 decision register approves the *stored* identity tuple (tenant, target, definition, canonical endpoint), but defers the canonicalization algorithm and cross-tool equivalence to importer review. Nuclei/ZAP appear only in proposed design text, not in FR-027's tool list.
+
+## Proposed implementation boundary after decisions
+
+Use `AuthAPI` membership and permission middleware on organization routes, with SQL tenant predicates and assigned-task joins for Developer/custom-role reads. Administrator receives no Analyst mutation. Use current PostgreSQL tables and a new migration only for justified classifications/provenance/privileges. Runtime `vulnsight_app` remains non-superuser; its grants must be expanded narrowly by the provisioning path before new routes start. Assessment creation records metadata and an authorization reference; it never launches a scanner. Import is bounded, parsed without fetching reported URLs, and committed atomically with audit, result, definitions, findings and occurrences. Deduplication requires an approved deterministic identity policy; ambiguous identities stay separate. Finding status must not jump into verification/closure paths. Risk/priority fields in detail responses remain absent/null until their phases exist.
+
+## Decisions required to pass the gate
+
+1. **Asset classification:** Are criticality and exposure deferred to FR-037/Phase 05, or approved for Phase 04? If approved now, provide exact values, update authority and migration rules for existing assets. `assets` currently has only name, kind and status.
+2. **Import format and provenance:** Approve exact supported Nuclei and ZAP export forms/versions, report size and record limits, source identifier/evidence mapping, and whether immutable raw artifacts are retained privately or only digests/structured metadata. Do not treat a proposed design as authorization to choose these semantics.
+3. **Finding identity:** Approve endpoint canonicalization (scheme/host/port/path, query parameters, fragments, case/trailing slash), source-ID stability policy and cross-tool equivalence. Specify behavior for missing IDs and ambiguous matches. Current unique keys can merge or conflict incorrectly if guessed.
+4. **Assessment authorization:** Define who may create a `target_scopes` row, what evidence `authorization_ref` represents, its validity rules for offline import, and allowed assessment/run status transitions while active scanning is disabled.
+5. **Finding updates:** Name the exact attributes Security Analyst may change and required provenance/history. Status transitions into `pending_verification`, `verified`, `closed` and `reopened` must remain reserved for the later remediation/verification workflow.
+
+These decisions affect API contracts, schema, tenant authorization, import integrity and audit evidence. Under the requested stop rule, Phase 04B–F and the completion gate cannot begin until they are resolved. FR/TC states in the controlling XLSX remain unchanged; no Phase 04 test is claimed passed.
