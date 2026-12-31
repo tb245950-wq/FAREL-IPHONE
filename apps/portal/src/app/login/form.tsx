@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Button, Input, Notice } from "../../components/ui";
 
 export default function LoginForm({ expired }: { expired: boolean }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6">
-    <h1 className="text-3xl font-semibold">Sign in to VulnSight</h1>
-    <form className="space-y-4" onSubmit={async event => {
+  return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-12">
+    <div><p className="ui-eyebrow">VULNSIGHT PORTAL</p><h1 className="text-3xl font-semibold">Welcome back</h1><p className="mt-2 text-sm text-slate-600">Sign in with your invited account to access authorized work.</p></div>
+    <form className="ui-card space-y-4" onSubmit={async event => {
       event.preventDefault();
       setBusy(true);
       setMessage("");
@@ -24,10 +26,12 @@ export default function LoginForm({ expired }: { expired: boolean }) {
       } catch { setMessage("Authentication service is unavailable."); }
       setBusy(false);
     }}>
-      <label className="block">Email<input required type="email" name="email" autoComplete="username" className="mt-1 w-full rounded border p-2" /></label>
-      <label className="block">Password<input required type="password" name="password" autoComplete="current-password" className="mt-1 w-full rounded border p-2" /></label>
-      <button disabled={busy} className="w-full rounded bg-sky-700 p-2 text-white disabled:opacity-50">{busy ? "Signing in…" : "Sign in"}</button>
+      <Input label="Email" required type="email" name="email" autoComplete="username" />
+      <Input label="Password" required type="password" name="password" autoComplete="current-password" />
+      <Button disabled={busy} className="w-full">{busy ? "Signing in…" : "Sign in"}</Button>
+      <Link className="ui-link block text-sm" href="/forgot-password">Forgot your password?</Link>
     </form>
-    {(message || expired) && <p role="alert">{message || "Your session ended. Sign in again."}</p>}
+    <Notice error={message || (expired ? "Your session ended. Sign in again." : "")} />
+    <p className="text-center text-sm text-slate-600">Access is by invitation. <Link className="ui-link" href="/invite">Accept an invitation</Link></p>
   </main>;
 }

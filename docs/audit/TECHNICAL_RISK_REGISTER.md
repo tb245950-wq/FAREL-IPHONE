@@ -1,5 +1,9 @@
 # Phase 00 technical risk register
 
+## Phase 07 update (2026-12-29)
+
+The public website and portal now cover the implemented offline API modules. The Phase 03–06 Go integration suite, frontend lint/TypeScript and production builds passed in the isolated Phase 07 run; see [test evidence](../testing/PHASE_07_TEST_REPORT.md). `R11` remains open for interactive authenticated browser journeys, keyboard and focus testing, dark theme, file interactions and full accessibility review. Public first-viewport screenshots alone do not establish portal usability or WCAG 2.2 AA compliance. Profile edit and an Analyst-readable Developer directory remain backend UX gaps. `R03/R04` real ML inference and `R05` active-scan isolation remain open. No production readiness or requirement acceptance is claimed.
+
 **Phase 06 offline workflow update (2026-12-29):** DEC-P06-01–04 approve private evidence storage, latest-submission reassessment coverage, non-self Analyst verification and all-task closure. The API uses a private volume and least-privilege runtime database role, but file writes and PostgreSQL commits cannot be atomic across a crash. The evidence reconciliation command reports orphan/missing objects and can quarantine orphans only while writers are stopped. Evidence retention/legal hold duration and malware scanning remain outstanding. Manual verification procedure and external artifact authenticity rely on Analyst review. Active scanner sandbox FR-065/066 and real ML inference remain unavailable. See [Phase 06 decisions](../reviews/PHASE_06_DECISION_REGISTER.md).
 
 ## Phase 05 owner resolution and residual risk (2026-12-29)

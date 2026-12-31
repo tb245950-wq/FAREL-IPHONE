@@ -1,0 +1,16 @@
+export type Organization = { id: string; name: string };
+export type User = { id: string; email: string; organizations: Organization[] };
+export type Asset = { id: string; name: string; kind: string; status: string; created_at?: string };
+export type AssetContext = { criticality: number | null; exposure: "INTERNET" | "INTERNAL" | "ISOLATED" | "UNKNOWN" };
+export type Target = { id: string; asset_id: string; name: string; base_url?: string; status: string; version: number };
+export type Scope = { id: string; boundary_url: string; activity: string; status: string; valid_from: string; valid_until: string; authorizing_party: string; authorization_ref: string };
+export type Assessment = { id: string; target_id: string; scope_id: string; status: string; created_at: string };
+export type Finding = { id: string; target_id: string; title: string; status: string; severity: string; last_seen_at: string; version?: number; resource?: unknown; references?: { type: string; value: string }[] };
+export type Risk = { id: string; calculation_status: string; risk_score: number | null; risk_class: string | null; methodology: string; missing_reasons: string[]; outdated: boolean; assessed_at: string };
+export type Factor = { factor: string; normalized: number | null; weight: number; contribution: number | null };
+export type Prediction = { id: string; priority: string; model_version: string; confidence: number | null; provenance: string };
+export type Decision = { id: string; priority: string; provenance: string; justification?: string; at: string };
+export type Task = { id: string; finding_id: string; assignee_id: string; state: string; version: number };
+export type Role = { id: string; name: string; description: string; system_defined: boolean; status: string; permissions?: string[] };
+export type Member = { id: string; email: string; active: boolean };
+export type Assignment = { user_id: string; role_id: string };

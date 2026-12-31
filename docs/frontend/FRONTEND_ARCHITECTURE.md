@@ -1,0 +1,13 @@
+# Phase 07 frontend architecture
+
+**Checkpoint and baseline:** Phase 06 was reviewed and committed locally as `f364ff4` before Phase 07 work. Public website and authenticated portal remain separate Next.js 16.4.6 / React 19.3 / TypeScript / Tailwind 4.3 applications. The local Next.js App Router guidance for Cache Components, server/client boundaries and backend-for-frontend routes was read before implementation.
+
+The website is static public content. Its runtime `PORTAL_PUBLIC_URL` points to the separate portal login; the Compose default is local loopback. It contains no user or tenant data and offers no self-registration.
+
+The portal's protected layout reads `/auth/me` on the server inside a Suspense boundary, then gives the authenticated user and organizations to the client shell. The shell obtains effective permission keys for the selected organization, refreshes on route change/focus, and filters navigation. Each feature screen also gates its controls. The Go API still checks session, active membership, permission and resource ownership on every call; navigation never authorizes access. Switching organizations remounts screen content and fetches data for the new tenant.
+
+`src/lib/api.ts` is the shared same-origin client for JSON and private downloads. It sends no session credential to localStorage, calls only the existing `/backend` proxy, maps backend error codes and structured closure reasons, and dispatches session-expiry handling. The proxy forwards cookies, Origin, content type and safe attachment headers to the internal Go API. Feature pages use typed request/response models in `src/lib/types.ts`, abort read requests on unmount, show loading/empty/error states and disable duplicate submissions. Private evidence is downloaded as an authenticated attachment and never embedded as executable content.
+
+`src/components/ui.tsx` contains reusable presentation controls; `portal-shell.tsx` contains organization/authentication navigation state. The browser does not call PostgreSQL, Redis or ML. Existing backend risk/closure logic is not recomputed in the UI. Legacy Phase 05/06 ID-entry workbenches were removed after their features were routed into the new screens.
+
+**Backend dependencies:** profile update is absent despite FR-007 design intent, so settings expose read-only profile and password change. There is no Analyst-readable active Developer directory, so task assignment currently accepts a Developer user ID which the backend validates. Dashboard aggregation, report/export and audit browsing await Phase 08. Real ML inference remains unavailable; the UI shows no mock predictions. Active scanning stays disabled and FR-065/066 unverified.

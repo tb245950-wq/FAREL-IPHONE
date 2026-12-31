@@ -1,0 +1,7 @@
+services:
+  website:
+    build:
+      network: host
+  portal:
+    build:
+      network: host

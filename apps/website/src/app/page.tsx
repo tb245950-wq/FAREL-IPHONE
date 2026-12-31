@@ -1,14 +1,24 @@
+const steps = [
+  { number: "01", title: "Import assessment", text: "Bring Nuclei JSONL or OWASP ZAP JSON results into an approved offline scope." },
+  { number: "02", title: "Normalize findings", text: "Preserve scanner provenance and separate findings from their occurrences." },
+  { number: "03", title: "Assess context", text: "Review CVSS, asset context, exploitability and threat evidence with explicit abstention for missing data." },
+  { number: "04", title: "Decide priority", text: "A Security Analyst records a P1–P4 decision. Real ML recommendations are unavailable pending integration." },
+  { number: "05", title: "Remediate", text: "Assign work to Developers and preserve progress, notes and private evidence." },
+  { number: "06", title: "Verify", text: "Use scoped offline reassessment and explicit coverage before closure or reopening." },
+];
+
 export default function Home() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-8 px-6 py-16">
-      <p className="text-sm font-semibold uppercase tracking-widest text-sky-700">VulnSight</p>
-      <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">Vulnerability findings, in context.</h1>
-      <p className="max-w-2xl text-lg text-slate-600">
-        VulnSight is being built to organize authorized web assessment findings, support remediation priority review, and track verification.
-      </p>
-      <p className="max-w-2xl text-sm text-slate-500">
-        The application workflow is under development. ML recommendations will support Security Analysts; analysts remain responsible for decisions.
-      </p>
-    </main>
-  );
+  const login = (process.env.PORTAL_PUBLIC_URL ?? "http://localhost:3101").replace(/\/$/, "") + "/login";
+  return <>
+    <a className="skip-link" href="#main">Skip to content</a>
+    <header className="site-header"><div className="site-container site-header-inner"><a href="#home" className="site-brand"><span className="site-mark">V</span>VulnSight</a><nav aria-label="Main navigation" className="site-nav"><a href="#platform">Platform</a><a href="#features">Features</a><a href="#workflow">How it works</a><a href="#about">About</a><a href="#contact">Contact</a></nav><a className="site-button site-button-small" href={login}>Sign in <span aria-hidden="true">↗</span></a></div></header>
+    <main id="main">
+      <section id="home" className="site-hero"><div className="site-container hero-grid"><div><p className="site-eyebrow">AUTHORIZED VULNERABILITY MANAGEMENT</p><h1>From findings to <em>verified</em> remediation.</h1><p className="site-lead">VulnSight helps teams organize offline assessment results, examine contextual risk, make accountable priority decisions and track remediation through verification.</p><div className="hero-actions"><a className="site-button" href="#workflow">Explore the workflow <span aria-hidden="true">→</span></a><a className="site-button-quiet" href={login}>Open application</a></div><p className="hero-note">Access is invitation based. Active scanning is disabled.</p></div><div className="hero-panel" aria-label="VulnSight workflow overview"><div className="panel-top"><span className="panel-dot" />Operational flow <span>OFFLINE SCOPE</span></div><div className="panel-row"><b>01</b><div><strong>Assessment results</strong><small>Authorized import and provenance</small></div><span>→</span></div><div className="panel-row"><b>02</b><div><strong>Contextual review</strong><small>Risk factors and analyst decision</small></div><span>→</span></div><div className="panel-row"><b>03</b><div><strong>Remediation</strong><small>Assigned work and private evidence</small></div><span>→</span></div><div className="panel-row"><b>04</b><div><strong>Verification</strong><small>Explicit coverage and history</small></div><span>✓</span></div><p className="panel-foot">Every step remains tied to organization and resource authorization.</p></div></div></section>
+      <section id="platform" className="site-section"><div className="site-container intro-grid"><div><p className="site-eyebrow">THE PLATFORM</p><h2>One place to follow a finding through its lifecycle.</h2></div><div><p>VulnSight is a finding-centric management platform for authorized web assessments. It connects imported scanner evidence to affected assets, contextual risk, analyst decisions and assigned remediation work.</p><p>The application does not execute vulnerability scans or replace a scanner. It also does not act as a SIEM or claim that an ML output is a final decision.</p></div></div></section>
+      <section id="features" className="site-section site-section-soft"><div className="site-container"><p className="site-eyebrow">CAPABILITIES</p><h2>Designed for careful decisions.</h2><div className="feature-grid"><article><span>01 / Scope</span><h3>Authorized assessment boundaries</h3><p>Targets and approval evidence define what may be imported. Cross-organization access is restricted.</p></article><article><span>02 / Context</span><h3>Transparent risk factors</h3><p>CVSS and documented asset, exploitability and threat context are kept distinct from scanner severity.</p></article><article><span>03 / Decision</span><h3>Analyst-owned priority</h3><p>Manual P1–P4 decisions remain available while real ML integration is pending.</p></article><article><span>04 / Evidence</span><h3>Remediation traceability</h3><p>Assigned work, submissions, reassessments and verification outcomes retain their history.</p></article></div></div></section>
+      <section id="workflow" className="site-section"><div className="site-container"><p className="site-eyebrow">HOW VULNSIGHT WORKS</p><h2>Six connected steps.</h2><div className="steps-grid">{steps.map(step => <article key={step.number}><span>{step.number}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}</div></div></section>
+      <section id="about" className="site-section site-section-dark"><div className="site-container split-grid"><div><p className="site-eyebrow">ABOUT VULNSIGHT</p><h2>Clarity across analysis, remediation and verification.</h2></div><div><p>VulnSight separates scanner observations, contextual risk, ML recommendations and final Security Analyst decisions. Roles and organization boundaries govern what each person may see or change.</p><p>Real-model priority inference, dashboard aggregation and active-scan sandbox controls remain pending. Operational screens show those capabilities as unavailable until verified.</p></div></div></section>
+      <section id="contact" className="site-section"><div className="site-container contact-box"><div><p className="site-eyebrow">CONTACT & ACCESS</p><h2>Already invited to a workspace?</h2><p>Sign in through the application portal. For an invitation or organizational contact, use your project owner or designated administrator; no public registration channel is provided.</p></div><a className="site-button" href={login}>Go to sign in <span aria-hidden="true">↗</span></a></div></section>
+    </main><footer className="site-footer"><div className="site-container"><strong>VulnSight</strong><span>Authorized findings · Contextual review · Verified remediation</span></div></footer>
+  </>;
 }
