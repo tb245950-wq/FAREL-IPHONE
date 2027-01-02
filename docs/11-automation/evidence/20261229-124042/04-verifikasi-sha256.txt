@@ -1,0 +1,8 @@
+﻿VERIFIKASI INTEGRITAS ARTEFAK VULNSIGHT
+Tim            = CYB-09
+Tanggal        = 02-01-2027 15:32:36
+Artefak        = .\build\m11\20261229-124815-550599\kontrak.zip
+Algoritma      = SHA-256
+Hash awal      = 507a75629df516c65bf8c5940032e8dd5c6a74a1fff0c5ec181828639af6fb68
+Hash sekarang  = 507A75629DF516C65BF8C5940032E8DD5C6A74A1FFF0C5EC181828639AF6FB68
+Integritas     = True

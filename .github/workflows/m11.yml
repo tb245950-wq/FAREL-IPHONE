@@ -1,0 +1,36 @@
+name: VulnSight M11
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/api/internal/httpapi/router.go'
+      - 'apps/api/internal/migrations/*.sql'
+      - 'apps/api/internal/persistence/models.go'
+      - 'docs/api/openapi.yaml'
+      - 'ci/m11.*'
+      - 'ci/requirements-m11.txt'
+      - '.github/workflows/m11.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Siapkan dependensi
+        run: python -m pip install -r ci/requirements-m11.txt
+      - name: Bangun dan periksa kontrak
+        run: make -f ci/m11.mk verify
+      - name: Simpan paket hasil pemeriksaan
+        uses: actions/upload-artifact@v7
+        with:
+          name: vulnsight-kontrak
+          path: build/m11/*/kontrak.zip
+          if-no-files-found: error

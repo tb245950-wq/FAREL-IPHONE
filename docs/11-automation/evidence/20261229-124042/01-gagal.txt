@@ -1,0 +1,9 @@
+﻿RUN     20261229-124132-771010 WIB | demo-gagal
+ENV     Python 3.13.0 | PyYAML 6.0.3
+DEMO    OpenAPI di memori: /ready -> /readiness
+BUILD   kontrak.zip | 5 migrasi | 31 tabel
+CHECK   SQL = GORM | 31 nama tabel cocok
+ERROR   Rute Go dan OpenAPI berbeda.
+        Hanya di Go: GET /ready
+        Hanya di OpenAPI: GET /readiness
+HASIL   GAGAL | tidak ada paket baru | exit 1

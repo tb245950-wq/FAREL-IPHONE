@@ -1,0 +1,9 @@
+﻿RUN     20261229-124815-550599 WIB | verify
+ENV     Python 3.13.0 | PyYAML 6.0.3
+BUILD   kontrak.zip | 5 migrasi | 31 tabel
+CHECK   SQL = GORM | 31 nama tabel cocok
+CHECK   Go = OpenAPI | GET /health, GET /ready
+CHECK   OpenAPI | /health 200 | /ready 200, 503
+SIMPAN  build/m11/20261229-124815-550599/kontrak.zip
+SHA256  507a75629df516c65bf8c5940032e8dd5c6a74a1fff0c5ec181828639af6fb68
+HASIL   LULUS | exit 0
